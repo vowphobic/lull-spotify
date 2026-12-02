@@ -188,6 +188,16 @@ export async function renamePlaylist(id: string, patch: { name?: string; descrip
   return getPlaylist(uri);
 }
 
+/** Moves a playlist in Your Library, next to another one (Spotify's "custom order"). */
+export async function movePlaylistInLibrary(id: string, targetId: string, place: 'before' | 'after') {
+  const P = await ready;
+  const uri = plUri(id);
+  const target = plUri(targetId);
+  if (uri === target) return listPlaylists();
+  await P.RootlistAPI.move([{ uri }], { [place]: { uri: target } });
+  return listPlaylists();
+}
+
 export async function deletePlaylist(id: string) {
   const P = await ready;
   await P.RootlistAPI.remove([{ uri: plUri(id) }]);

@@ -45,8 +45,33 @@ $Utf8      = New-Object System.Text.UTF8Encoding($false)
 $GifDir    = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Lull GIFs'
 $LullAppDir = Join-Path $env:APPDATA 'Lull'                 # the Lull app: its widget GIFs come along
 $MediaRx   = '\.(gif|png|jpe?g|webp|mp4|webm)$'
+# Lull sets Spotify's zoom to its own size while it shows; your Spotify zoom is kept here for "lull restore"
+$ZoomFile  = Join-Path $StateDir 'spotify-zoom.txt'
+$ZoomRx    = '(?m)^app\.browser\.zoom-level=(-?\d+)\r?$'
 
 function Say($msg, $color = 'Gray') { Write-Host "[lull] $msg" -ForegroundColor $color }
+
+function Get-SpotifyPrefs { Get-ChildItem (Join-Path $Spotify 'Users') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'prefs' } | Where-Object { Test-Path $_ } }
+function Get-SavedZoom { if (Test-Path $ZoomFile) { $t = ([IO.File]::ReadAllText($ZoomFile)).Trim(); if ($t -match '^-?\d+$') { return [int]$t } }; return $null }
+function Save-SpotifyZoom {
+  if (Test-Path $ZoomFile) { return }   # only your own zoom, from before Lull ever changed it
+  $z = 0
+  foreach ($p in Get-SpotifyPrefs) { $m = [regex]::Match([IO.File]::ReadAllText($p), $ZoomRx); if ($m.Success) { $z = [int]$m.Groups[1].Value; break } }
+  New-Item -ItemType Directory -Force $StateDir | Out-Null
+  [IO.File]::WriteAllText($ZoomFile, [string]$z)
+}
+function Restore-SpotifyZoom {     # Spotify must be closed
+  $z = Get-SavedZoom
+  if ($null -eq $z) { return }
+  foreach ($p in Get-SpotifyPrefs) {
+    $t = [IO.File]::ReadAllText($p)
+    $nl = if ($t -match "`r`n") { "`r`n" } else { "`n" }
+    $t = [regex]::Replace($t, '(?m)^app\.browser\.zoom-level=-?\d+\r?\n?', '')
+    if ($z -ne 0) { if ($t.Length -and -not $t.EndsWith("`n")) { $t += $nl }; $t += "app.browser.zoom-level=$z$nl" }
+    [IO.File]::WriteAllText($p, $t, $Utf8)
+  }
+  Remove-Item $ZoomFile -Force -ErrorAction SilentlyContinue
+}
 
 function Get-SpotifyVersion { (Get-Item $Exe).VersionInfo.ProductVersion }
 
@@ -182,7 +207,7 @@ function Get-LocalMedia {
   $inst = $null
   $instPath = Join-Path $Root 'installed.json'
   if (Test-Path $instPath) { try { $i = Get-Content $instPath -Raw | ConvertFrom-Json; if ($i.repo -and $i.sha) { $inst = [ordered]@{ repo = [string]$i.repo; branch = [string]$i.branch; sha = [string]$i.sha } } } catch { } }
-  $local = [ordered]@{ gifs = @($files | ForEach-Object { $_.Name }); gifFolder = $GifDir; appWidget = $app; install = $inst }
+  $local = [ordered]@{ gifs = @($files | ForEach-Object { $_.Name }); gifFolder = $GifDir; appWidget = $app; install = $inst; spotifyZoom = (Get-SavedZoom) }
   return @{ files = $files; js = 'window.__lull_local=' + (ConvertTo-Json $local -Depth 5 -Compress) + ';' }
 }
 
@@ -269,6 +294,7 @@ function Invoke-Apply {
     Add-ZipText $dst 'index.html' $html
     Add-ZipText $dst $(if ($modulesFrom -eq 'snapshot') { 'xpui-modules.js' } else { $modulesFrom }) $modules
     Add-ZipText $dst 'lull/gql.js' ([LullText]::HashesJs($hashes))
+    Save-SpotifyZoom
     $local = Get-LocalMedia
     Add-ZipText $dst 'lull/local.js' $local.js
     foreach ($f in $local.files) {
@@ -298,6 +324,7 @@ function Invoke-Restore {
   if ((Test-Path $Spa) -and -not (Test-LullPatched $Spa)) { Say 'Spotify doesn''t have Lull right now; nothing to restore.'; return }
   Stop-Spotify
   Copy-Item $BackupSpa $Spa -Force
+  Restore-SpotifyZoom
   Say 'Spotify''s normal interface is back' 'Green'
   if (Test-Path $ZestNote) { Say 'You had Zest before: run "zest apply" to bring it back.' 'Yellow' }
 }

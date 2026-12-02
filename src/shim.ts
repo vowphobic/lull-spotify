@@ -202,6 +202,7 @@ function createShim() {
       addTracks: (id: string, tracks: Track[], position?: number) => sp.addToPlaylist(id, Array.isArray(tracks) ? tracks : [], position),
       removeTracks: (id: string, ids: string[]) => sp.removeFromPlaylist(id, Array.isArray(ids) ? ids : []),
       move: (id: string, from: number, to: number) => sp.movePlaylistTrack(id, from, to),
+      reorder: (id: string, targetId: string, place: 'before' | 'after') => sp.movePlaylistInLibrary(id, targetId, place),
       onChanged: (cb: Listener<Awaited<ReturnType<typeof sp.listPlaylists>>>) => playlistsChanged.on(cb),
     },
     // Lull's own likes aren't used: every song is a Spotify song, liked in Spotify

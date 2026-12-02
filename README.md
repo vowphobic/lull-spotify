@@ -32,11 +32,20 @@ Inside Spotify, **Ctrl+Shift+L** switches between Lull and Spotify's normal look
 
 - Play, pause, skip, seek, volume, shuffle, repeat, queue (add, play next, remove). Every button controls Spotify's own player.
 - Songs from a playlist, an album or Liked Songs play inside that playlist or album, so Spotify shows "Playing from…" and keeps your history.
-- Library: Liked Songs as Lull's Songs, Albums and Artists tabs, plus your Spotify playlists. Creating, renaming, deleting and editing playlists changes them in Spotify.
+- Library: Liked Songs as Lull's Songs, Albums and Artists tabs, plus your Spotify playlists. Creating, renaming, deleting and editing playlists changes them in Spotify. Drag a playlist onto another to change their order (Spotify's sidebar shows the new order too).
 - Search, artist pages, album pages and charts come from Spotify.
 - Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
 - An ad blocker (the one from Zest): on a free Spotify account, no audio, video, banner or home-page ads. On Premium there are none anyway.
 - Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
+
+## Size & layout
+
+Settings → Appearance → **Size & layout**, or the player's **···** → **Edit layout** (a panel over Now Playing, so you see every change):
+
+- **Interface size**: how big Lull is. Ctrl + and Ctrl − change it too. Spotify's normal look keeps its own zoom, and `lull restore` puts your Spotify zoom back.
+- **Cards side** (left or right), **card column width**, **cards position** (top, middle, bottom), **space between cards**, **card order**, and whether the Now Playing card and the widgets show.
+
+**Liked Songs cover**: hover the heart on Liked Songs and pick **Change cover** (any picture, GIF or clip). It's shown in Lull only; Spotify's own Liked Songs picture can't be changed.
 
 ## Your GIFs
 

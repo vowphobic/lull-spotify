@@ -65,8 +65,11 @@ function park() {
   }).catch(() => {});
 }
 
+const announce = (lull: boolean) => { try { window.dispatchEvent(new CustomEvent('lull:shown', { detail: lull })); } catch { /* ignore */ } };
+
 export function showLull() {
   root.classList.add(ON);
+  announce(true);
   backBtn?.remove();
   backBtn = null;
   park();
@@ -75,6 +78,7 @@ export function showLull() {
 /** Spotify's normal look (on `page`, or the page you were on), with a "Back to Lull" button. */
 export function showSpotify(page?: string) {
   root.classList.remove(ON);
+  announce(false);
   ready.then((P) => navigate(P, page || spotifyPath)).catch(() => {});
   if (!backBtn) {
     backBtn = document.createElement('button');

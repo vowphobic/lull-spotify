@@ -122,6 +122,54 @@ const PATCHES: Patch[] = [
     replace: 'Copy “lull update”</Button>',
   },
   {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'Size & layout card (Lull on Spotify)',
+    find: "import CustomWidgetSettings from './CustomWidgetSettings';",
+    replace: "import CustomWidgetSettings from './CustomWidgetSettings';\nimport LayoutCard from '@sp/LayoutControls';",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'Size & layout card in Appearance, after Colours',
+    find: '      <Card title="Background" icon="🌌"',
+    replace: '      <LayoutCard />\n      <Card title="Background" icon="🌌"',
+  },
+  {
+    file: 'components/nowplaying/PlayerMenu.tsx',
+    why: '"Edit layout" in the player menu',
+    find: "import PlayerAddToPlaylist from '../playlist/PlayerAddToPlaylist';",
+    replace: "import PlayerAddToPlaylist from '../playlist/PlayerAddToPlaylist';\nimport { openLayoutEditor } from '@sp/LayoutControls';",
+  },
+  {
+    file: 'components/nowplaying/PlayerMenu.tsx',
+    why: '"Edit layout" in the player menu',
+    find: '        <IconEdit size={15} /> Edit scene\n      </button>',
+    replace: '        <IconEdit size={15} /> Edit scene\n      </button>\n      <button className="pc-menu-item" role="menuitem" onClick={run(openLayoutEditor)}>\n        <IconEdit size={15} /> Edit layout\n      </button>',
+  },
+  {
+    file: 'components/liked/LikedView.tsx',
+    why: 'your own Liked Songs cover',
+    find: '<div className="lk-art" aria-hidden><Heart size={64} /></div>',
+    replace: '<LikedArt heart={<Heart size={64} />} />',
+  },
+  {
+    file: 'components/liked/LikedView.tsx',
+    why: 'your own Liked Songs cover',
+    find: "import type { Track, TrackSource } from '../../types';",
+    replace: "import type { Track, TrackSource } from '../../types';\nimport LikedArt from '@sp/LikedArt';",
+  },
+  {
+    file: 'components/playlist/PlaylistCard.tsx',
+    why: 'drag playlists to reorder them',
+    find: "import './PlaylistCard.css';",
+    replace: "import './PlaylistCard.css';\nimport { dragProps } from '@sp/playlistDrag';",
+  },
+  {
+    file: 'components/playlist/PlaylistCard.tsx',
+    why: 'drag playlists to reorder them',
+    find: '<div className="cr-card plc-card" role="button" tabIndex={0} onClick={open}',
+    replace: '<div className="cr-card plc-card" {...dragProps(p.id)} role="button" tabIndex={0} onClick={open}',
+  },
+  {
     file: 'App.tsx',
     why: 'Spotify always knows what was playing, so open where the owner chose (Now Playing by default)',
     find: "s.startView === 'nowplaying' && !restored ? 'search' : s.startView",
@@ -168,7 +216,7 @@ export default defineConfig({
   base: '/lull/',
   plugins: [lullAdapter(), react()],
   resolve: {
-    alias: { '@lull': LULL_SRC },
+    alias: { '@lull': LULL_SRC, '@sp': HERE },
     // one React / zustand for both Lull's files and ours
     dedupe: ['react', 'react-dom', 'zustand'],
   },

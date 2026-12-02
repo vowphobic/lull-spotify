@@ -16,18 +16,20 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 };
 
-export function openGifPicker(): Promise<string[]> {
+export interface PickerOptions { title?: string; single?: boolean; addLabel?: string }
+
+export function openGifPicker(opts: PickerOptions = {}): Promise<string[]> {
   if (open) return open;
   open = new Promise<string[]>((resolve) => {
     const chosen = new Set<string>();
     const back = el('div', 'lgp-back');
     const box = el('div', 'lgp glass');
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Add GIFs or images');
+    box.setAttribute('aria-label', opts.title || 'Add GIFs or images');
     back.appendChild(box);
 
     const head = el('div', 'lgp-head');
-    head.append(el('div', 'lgp-title', 'Add GIFs, pictures or clips'));
+    head.append(el('div', 'lgp-title', opts.title || 'Add GIFs, pictures or clips'));
     const x = el('button', 'lgp-x', '✕');
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
@@ -62,7 +64,9 @@ export function openGifPicker(): Promise<string[]> {
     box.append(foot);
 
     const say = (t: string) => { status.textContent = t; window.setTimeout(() => { if (status.textContent === t) status.textContent = ''; }, 3000); };
-    const refreshAdd = () => { add.disabled = chosen.size === 0; add.textContent = chosen.size ? `Add ${chosen.size}` : 'Add'; };
+    const label = opts.addLabel || 'Add';
+    const refreshAdd = () => { add.disabled = chosen.size === 0; add.textContent = chosen.size && !opts.single ? `${label} ${chosen.size}` : label; };
+    const tiles = new Map<string, HTMLElement>();
 
     const urlOf = (p: string) => (p.startsWith('lullgif:') ? bundledUrl(p) : p.startsWith('lullmedia:') ? mediaUrlOf(p) : p);
     function tile(p: string, selected = false) {
@@ -73,7 +77,13 @@ export function openGifPicker(): Promise<string[]> {
       if (VIDEO.test(p)) { const v = el('video'); v.src = url; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; t.append(v); }
       else { const i = el('img'); i.src = url; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; t.append(i); }
       t.append(el('span', 'lgp-check', '✓'));
-      const set = (on: boolean) => { if (on) chosen.add(p); else chosen.delete(p); t.classList.toggle('is-on', on); refreshAdd(); };
+      tiles.set(p, t);
+      const set = (on: boolean) => {
+        if (on && opts.single) for (const q of [...chosen]) { chosen.delete(q); tiles.get(q)?.classList.remove('is-on'); }
+        if (on) chosen.add(p); else chosen.delete(p);
+        t.classList.toggle('is-on', on);
+        refreshAdd();
+      };
       t.onclick = () => set(!chosen.has(p));
       if (selected) set(true);
       grid.prepend(t);
