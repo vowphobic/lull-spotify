@@ -1,0 +1,38 @@
+/* Lull covers Spotify's window. Spotify's interface keeps running underneath, out of sight. */
+#lull-root { display: none; }
+html.lull-on #lull-root {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+html.lull-on body > #main { visibility: hidden !important; pointer-events: none !important; }
+html.lull-on body { overflow: hidden; }
+
+/* Spotify's normal look, with a way back */
+#lull-back {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 2147483001;
+  padding: 9px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(30, 10, 46, 0.86);
+  color: #fff;
+  font: 600 13px/1 system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-app-region: no-drag;
+}
+#lull-back:hover { background: rgba(60, 22, 88, 0.92); }
+
+/* Search's home column is a couple of pixels wider than its box here (Spotify's fonts and
+   resets differ slightly from Lull's window), which would show a sideways scrollbar */
+#lull-root .srch-home { overflow-x: hidden; }

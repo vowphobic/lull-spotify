@@ -1,0 +1,167 @@
+// Builds Lull's own interface (straight from Lull's source folder, which is never changed)
+// into one script + one stylesheet that run inside Spotify's window.
+//
+//   LULL_SRC   Lull's src folder (default: ../../Lull/src)
+//
+// Three ways this project adapts Lull, smallest first:
+//   1. src/shim.ts        window.lull (Lull's bridge to "the computer") answered by Spotify
+//   2. OVERRIDES          a few Lull files swapped for our own (src/overrides/…)
+//   3. PATCHES            small text edits applied to Lull files while building; each one must
+//                         match exactly once, or the build stops (so a Lull update can't
+//                         silently break them)
+import { resolve, normalize } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+
+const LULL_SRC = resolve(process.env.LULL_SRC || resolve(__dirname, '../../Lull/src'));
+if (!existsSync(resolve(LULL_SRC, 'App.tsx'))) throw new Error(`Lull's source wasn't found at ${LULL_SRC} (set LULL_SRC)`);
+const HERE = resolve(__dirname, 'src');
+const PKG_VERSION: string = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version;
+
+/** Lull file (relative to LULL_SRC) → our replacement (relative to src/). */
+const OVERRIDES: Record<string, string> = {
+  // the Connections page (connect Spotify / Apple Music / SoundCloud…) → a small "Spotify" page
+  'components/settings/AccountsSection.tsx': 'overrides/SpotifySection.tsx',
+  // Lull's own EQ only shapes audio Lull plays itself; Spotify's sound settings are Spotify's
+  'components/settings/EqualizerSection.tsx': 'overrides/SoundSection.tsx',
+  // Lull's own Spotify player (Web Playback SDK) — not needed, Spotify itself plays
+  'audio/spotifyDevice.ts': 'overrides/spotifyDevice.ts',
+};
+
+interface Patch { file: string; find: string | RegExp; replace: string; why: string }
+const PATCHES: Patch[] = [
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'no local speech model inside Spotify: the "match timing" and "AI lyrics" rows go',
+    find: /<Row label="Match timing to the song"[\s\S]*?<\/Row>\s*/,
+    replace: '',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'no local speech model inside Spotify: the "match timing" and "AI lyrics" rows go',
+    find: /<Row label="AI lyrics when none are found"[\s\S]*?<\/Row>\s*/,
+    replace: '',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'Spotify decides fades (crossfade lives in Spotify’s settings)',
+    find: /<Card title="Playback" icon="🎚️">[\s\S]*?<\/Card>\s*/,
+    replace: '',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'lyrics come from Spotify first; LRCLIB is only the backup',
+    find: 'hint="Looks up synced lyrics on LRCLIB when no .lrc file exists."',
+    replace: 'hint="When Spotify has no lyrics for a song, look on LRCLIB (a free lyrics site)."',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'scenes live in Spotify’s storage, there is no folder to open',
+    find: /\s*<Button onClick=\{\(\) => run\('scenes', \(\) => window\.lull\.scenes\.openFolder\(\)\)\}>Open scenes folder<\/Button>/,
+    replace: '',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'no data folder inside Spotify',
+    find: /\s*<Button onClick=\{\(\) => run\('data', \(\) => window\.lull\.app\.openUserData\(\)\)\}>Open data folder<\/Button>/,
+    replace: '',
+  },
+  {
+    file: 'store/index.ts',
+    why: 'no "Music apps" or "Library folders" pages inside Spotify (songs come from Spotify)',
+    find: "export const SETTINGS_TABS = ['appearance', 'lyrics', 'sound', 'connections', 'music-apps', 'widgets', 'library', 'performance', 'about'] as const;",
+    replace: "const ALL_SETTINGS_TABS = ['appearance', 'lyrics', 'sound', 'connections', 'music-apps', 'widgets', 'library', 'performance', 'about'] as const;\nexport const SETTINGS_TABS = ALL_SETTINGS_TABS.filter((t) => t !== 'music-apps' && t !== 'library') as unknown as typeof ALL_SETTINGS_TABS;",
+  },
+  {
+    file: 'components/settings/tabs.ts',
+    why: 'the Connections page becomes the Spotify page',
+    find: "connections: { label: 'Connections', title: 'Connections', desc: 'Streaming accounts and free music sources.' },",
+    replace: "connections: { label: 'Spotify', title: 'Spotify', desc: 'Your account, Spotify’s own settings, and how to take Lull off.' },",
+  },
+  {
+    file: 'components/settings/tabs.ts',
+    why: 'Spotify makes the sound',
+    find: "desc: 'Equalizer and how songs fade in and out.'",
+    replace: "desc: 'Spotify plays the music: its equalizer and crossfade are in Spotify’s settings.'",
+  },
+  {
+    file: 'components/search/SearchView.tsx',
+    why: 'every song plays in full through Spotify',
+    find: "'The most played songs right now · plays in full when available from free sources or your library.'",
+    replace: "'The most played songs on Spotify right now.'",
+  },
+  {
+    file: 'App.tsx',
+    why: 'Spotify always knows what was playing, so open where the owner chose (Now Playing by default)',
+    find: "s.startView === 'nowplaying' && !restored ? 'search' : s.startView",
+    replace: "(void restored, s.startView)",
+  },
+];
+
+function lullAdapter(): Plugin {
+  const abs = (rel: string) => normalize(resolve(LULL_SRC, rel)).toLowerCase();
+  const overrides = new Map(Object.entries(OVERRIDES).map(([from, to]) => [abs(from), resolve(HERE, to)]));
+  const patches = new Map<string, Patch[]>();
+  for (const p of PATCHES) { const k = abs(p.file); patches.set(k, [...(patches.get(k) ?? []), p]); }
+  const used = new Set<Patch>();
+  return {
+    name: 'lull-adapter',
+    enforce: 'pre',
+    async resolveId(source, importer, opts) {
+      if (!importer || !source.startsWith('.')) return null;
+      const r = await this.resolve(source, importer, { ...opts, skipSelf: true });
+      if (!r) return null;
+      const hit = overrides.get(normalize(r.id.split('?')[0]).toLowerCase());
+      return hit ?? null;
+    },
+    transform(code, id) {
+      const list = patches.get(normalize(id.split('?')[0]).toLowerCase());
+      if (!list) return null;
+      let out = code;
+      for (const p of list) {
+        const n = typeof p.find === 'string' ? out.split(p.find).length - 1 : (out.match(new RegExp(p.find.source, p.find.flags.replace('g', '') + 'g')) || []).length;
+        if (n !== 1) this.error(`Lull patch (${p.why}) matched ${n} times in ${p.file} — Lull changed; update vite.config.ts`);
+        out = out.replace(p.find, p.replace);
+        used.add(p);
+      }
+      return { code: out, map: null };
+    },
+    buildEnd() {
+      const missed = PATCHES.filter((p) => !used.has(p));
+      if (missed.length) this.error(`Lull patches never applied (file not in the build?): ${missed.map((p) => p.file).join(', ')}`);
+    },
+  };
+}
+
+export default defineConfig({
+  base: '/lull/',
+  plugins: [lullAdapter(), react()],
+  resolve: {
+    alias: { '@lull': LULL_SRC },
+    // one React / zustand for both Lull's files and ours
+    dedupe: ['react', 'react-dom', 'zustand'],
+  },
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+    __LULL_SP_VERSION__: JSON.stringify(PKG_VERSION),
+  },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    target: 'chrome120',
+    sourcemap: false,
+    cssCodeSplit: false,
+    assetsInlineLimit: 4096,
+    rollupOptions: {
+      input: resolve(HERE, 'main.tsx'),
+      output: {
+        format: 'iife',
+        inlineDynamicImports: true,
+        entryFileNames: 'lull.js',
+        assetFileNames: (a) => (a.name?.endsWith('.css') ? 'lull.css' : 'assets/[name]-[hash][extname]'),
+      },
+    },
+  },
+  server: { fs: { allow: [LULL_SRC, __dirname] } },
+});

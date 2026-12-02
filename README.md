@@ -1,0 +1,57 @@
+# Lull on Spotify
+
+Lull's look inside the Spotify desktop app on Windows. Open Spotify and you see Lull: Now Playing with live lyrics, the backdrop, GIF widgets, Library, Search, playlists, artists, albums and Lull's settings and fonts.
+
+Underneath it is still Spotify. Your login, your songs, Liked Songs, playlists, queue, history, devices and audio are Spotify's own. Lull only changes how it looks.
+
+## Install
+
+Open PowerShell and run:
+
+```powershell
+iwr -useb https://raw.githubusercontent.com/vowphobic/lull-spotify/main/install.ps1 | iex
+```
+
+You need the normal Spotify app from spotify.com/download (not the Microsoft Store version), logged in once.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `lull apply` | Put Lull into Spotify. Run it again after a Spotify update. |
+| `lull restore` | Bring back Spotify's normal look. |
+| `lull status` | Show what's installed. |
+| `lull update` | Download the newest version and apply it. |
+| `lull uninstall` | Bring back normal Spotify and remove Lull on Spotify. |
+| `lull debug` | Start Spotify with DevTools on http://localhost:9222. |
+
+Inside Spotify, **Ctrl+Shift+L** switches between Lull and Spotify's normal look. Settings → Spotify has buttons for Spotify's own settings (audio quality, crossfade, equalizer, logging out) and for the normal look.
+
+## What works
+
+- Play, pause, skip, seek, volume, shuffle, repeat, queue (add, play next, remove). Every button controls Spotify's own player.
+- Songs from a playlist, an album or Liked Songs play inside that playlist or album, so Spotify shows "Playing from…" and keeps your history.
+- Library: Liked Songs as Lull's Songs, Albums and Artists tabs, plus your Spotify playlists. Creating, renaming, deleting and editing playlists changes them in Spotify.
+- Search, artist pages, album pages and charts come from Spotify.
+- Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
+- Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
+
+Left out on purpose: Lull's accounts page (Apple Music, SoundCloud, free music sources), local music folders, and AI lyric timing.
+
+## How it works
+
+Spotify's interface is a web app in `%APPDATA%\Spotify\Apps\xpui.spa`. `lull.ps1` adds Lull's interface (`dist/`) to it, plus one small hook so Lull can talk to Spotify's player, library and search from inside the app. The original file is backed up to `%LOCALAPPDATA%\Lull-Spotify\backup` and `lull restore` puts it back.
+
+If [Zest](https://github.com/vowphobic/zest) is applied, Lull on Spotify takes its place. Run `zest apply` afterwards to switch back to Zest. Don't run both on top of each other: run `lull restore` before `zest apply`.
+
+## Building
+
+`dist/` is built from Lull's own source folder (Lull's files are never changed):
+
+```powershell
+npm install
+$env:LULL_SRC = "C:\path\to\Lull\src"   # default: ..\..\Lull\src
+npm run build
+```
+
+`vite.config.ts` lists the few Lull files that are swapped (`src/overrides/`) and the small text patches. Each patch must match exactly once, so a Lull update can't silently break them. `src/shim.ts` answers Lull's `window.lull` calls with Spotify, and `src/player.ts` connects Lull's player to Spotify's.
