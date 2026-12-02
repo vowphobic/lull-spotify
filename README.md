@@ -22,6 +22,7 @@ You need the normal Spotify app from spotify.com/download (not the Microsoft Sto
 | `lull restore` | Bring back Spotify's normal look. |
 | `lull status` | Show what's installed. |
 | `lull update` | Download the newest version and apply it. |
+| `lull gifs` | Open your GIF folder (`Pictures\Lull GIFs`). |
 | `lull uninstall` | Bring back normal Spotify and remove Lull on Spotify. |
 | `lull debug` | Start Spotify with DevTools on http://localhost:9222. |
 
@@ -36,6 +37,19 @@ Inside Spotify, **Ctrl+Shift+L** switches between Lull and Spotify's normal look
 - Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
 - An ad blocker (the one from Zest): on a free Spotify account, no audio, video, banner or home-page ads. On Premium there are none anyway.
 - Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
+
+## Your GIFs
+
+Spotify can't open the Windows file picker, so **Add** in the GIF widget opens Lull's own one. It shows:
+
+- the GIFs from your Lull app's custom widget, and everything in `Pictures\Lull GIFs` (run `lull gifs` to open it). Put new ones there and run `lull apply` again.
+- anything you drop on it, or paste with Ctrl+V: a file copied in File Explorer, a copied picture, or a link to a .gif, .png, .jpg, .webp, .mp4 or .webm.
+
+The first time Lull on Spotify starts, the custom widget is set up the way you had it in the Lull app.
+
+## Updates
+
+Lull on Spotify checks GitHub every few hours. When there's a new version, a small notice appears (also in Settings → About). Its button copies `lull update`: paste that into PowerShell and Spotify restarts with the new version. A Spotify update can undo Lull; run `lull apply` again after one.
 
 Left out on purpose: Lull's accounts page (Apple Music, SoundCloud, free music sources), local music folders, and AI lyric timing.
 

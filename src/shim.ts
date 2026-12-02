@@ -6,7 +6,9 @@
 import { DEFAULT_SETTINGS, type LullAPI, type Scene, type Settings, type SpotifyStatus, type Track } from '@lull/types';
 import * as sp from './spotify/data';
 import { ready } from './spotify/platform';
-import { importDropped, isMediaPath, mediaUrlOf, pathForDropped, pickFiles, removeFile, saveFiles } from './media';
+import { bundledPath, bundledUrl, importDropped, isBundled, isMediaPath, localInfo, mediaUrlOf, pathForDropped, removeFile } from './media';
+import { openGifPicker } from './gifPicker';
+import { checkUpdate, installUpdate, onUpdateState, startUpdateChecks, updateState } from './update';
 import { openExternal } from './host';
 
 const K = { settings: 'lull.sp.settings', scene: 'lull.sp.scene:' };
@@ -59,6 +61,17 @@ function force(s: Settings): Settings {
   return out;
 }
 let settings: Settings = force(deepMerge(SP_DEFAULTS, readJson<Partial<Settings>>(K.settings, {})));
+// First start: the custom GIF widget as you set it up in the Lull app (lull.ps1 brings its GIFs along)
+(function seedWidget() {
+  const app = localInfo().appWidget;
+  if (!app || localStorage.getItem('lull.sp.widgetSeeded')) return;
+  try { localStorage.setItem('lull.sp.widgetSeeded', '1'); } catch { /* ignore */ }
+  if (settings.customWidget?.media?.length) return;
+  const media = (Array.isArray(app.media) ? app.media : []).map((n) => bundledPath(String(n)));
+  settings = force(deepMerge(settings, { customWidget: { ...app, media } }));
+  writeJson(K.settings, settings);
+})();
+startUpdateChecks();
 const settingsChanged = emitter<Settings>();
 
 // ── Spotify account (for the Spotify settings page) ─────────────────────────
@@ -198,12 +211,16 @@ function createShim() {
       onChanged: noopOff,
     },
     widgetMedia: {
-      pick: async () => saveFiles(await pickFiles()),
+      pick: () => openGifPicker(), // Spotify can't open the Windows file picker: Lull's own one
       import: (paths: string[]) => importDropped(Array.isArray(paths) ? paths : []),
-      remove: (p: string) => removeFile(p),
+      remove: async (p: string) => { if (!isBundled(p)) await removeFile(p); }, // folder GIFs stay in the folder
     },
     app: {
       version: async () => __LULL_SP_VERSION__,
+      updateState,
+      checkUpdate: () => checkUpdate(true),
+      installUpdate,
+      onUpdateState,
       openExternal: async (url: string) => openExternal(String(url || '')),
       openUserData: async () => {},
       takeOpenFiles: async () => [] as string[],
@@ -220,6 +237,7 @@ function createShim() {
     mediaUrl: (p: string) => {
       const s = String(p || '');
       if (isMediaPath(s)) return mediaUrlOf(s);
+      if (isBundled(s)) return bundledUrl(s);
       if (/^(https?:|data:|blob:)/i.test(s)) return s;
       return '';
     },

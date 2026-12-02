@@ -92,6 +92,36 @@ const PATCHES: Patch[] = [
     replace: "'The most played songs on Spotify right now.'",
   },
   {
+    file: 'components/shell/UpdatePill.tsx',
+    why: 'updates come from GitHub through "lull update", not a background download',
+    find: '<span className="upd-text">Lull {s.version} is ready</span>',
+    replace: "<span className=\"upd-text\">{s.version ? `Lull on Spotify ${s.version} is out` : 'A new Lull on Spotify is out'}</span>",
+  },
+  {
+    file: 'components/shell/UpdatePill.tsx',
+    why: 'the button copies "lull update" (Spotify can’t run PowerShell)',
+    find: '>Restart</button>',
+    replace: '>Copy “lull update”</button>',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'update texts for Lull on Spotify',
+    find: "ready: 'An update is ready — restart to use it.',",
+    replace: "ready: 'A new version is out: run “lull update” in PowerShell.',",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'update texts for Lull on Spotify',
+    find: "dev: 'Updates are off in development builds.',",
+    replace: "dev: 'Update checks are off (this copy was applied from a local folder).',",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'the button copies "lull update"',
+    find: "Restart{upd.version ? ` to ${upd.version}` : ''}</Button>",
+    replace: 'Copy “lull update”</Button>',
+  },
+  {
     file: 'App.tsx',
     why: 'Spotify always knows what was playing, so open where the owner chose (Now Playing by default)',
     find: "s.startView === 'nowplaying' && !restored ? 'search' : s.startView",

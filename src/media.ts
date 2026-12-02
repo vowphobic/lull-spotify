@@ -41,6 +41,21 @@ export async function loadMedia(): Promise<void> {
 export const isMediaPath = (p: string) => String(p || '').startsWith(PREFIX);
 export const mediaUrlOf = (p: string) => urls.get(String(p)) || '';
 
+// GIFs from your GIF folder (Pictures\Lull GIFs) and the Lull app, put into Spotify by "lull apply"
+// (lull.ps1 lists them in window.__lull_local). Paths: "lullgif:<file name>".
+const GIF = 'lullgif:';
+interface LocalInfo { gifs?: string[]; gifFolder?: string; appWidget?: Record<string, unknown> & { media?: string[] } | null; install?: { repo: string; branch: string; sha: string } | null }
+export const localInfo = (): LocalInfo => ((window as unknown as { __lull_local?: LocalInfo }).__lull_local) || {};
+export const isBundled = (p: string) => String(p || '').startsWith(GIF);
+export const bundledPath = (name: string) => GIF + name;
+export const bundledGifs = () => (localInfo().gifs || []).map(bundledPath);
+export function bundledUrl(p: string): string {
+  const name = String(p).slice(GIF.length);
+  return (localInfo().gifs || []).includes(name) ? '/lull/gifs/' + encodeURIComponent(name) : '';
+}
+/** A picture or clip on the web (pasted link). */
+export const isWebMedia = (p: string) => /^https:\/\/\S+$/i.test(String(p || ''));
+
 const OK = /\.(gif|png|jpe?g|webp|mp4|webm)$/i;
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 

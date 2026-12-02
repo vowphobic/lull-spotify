@@ -4,6 +4,7 @@
     lull apply      put Lull into Spotify (Spotify restarts showing Lull)
     lull restore    put Spotify's normal interface back
     lull status     show what's installed
+    lull gifs       open your GIF folder (Pictures\Lull GIFs); run "lull apply" after adding files
     lull debug      start Spotify with DevTools on http://localhost:9222
     lull update     download the newest version from GitHub and apply it
     lull uninstall  put Spotify back to normal and remove Lull on Spotify
@@ -18,7 +19,7 @@
 #>
 param(
   [Parameter(Position = 0)]
-  [ValidateSet('apply', 'restore', 'status', 'debug', 'update', 'uninstall')]
+  [ValidateSet('apply', 'restore', 'status', 'debug', 'update', 'uninstall', 'gifs')]
   [string]$Command = 'status'
 )
 
@@ -40,6 +41,10 @@ $ZestNote  = Join-Path $StateDir 'zest-was-applied.txt'
 $ZestBackupSpa = Join-Path $env:LOCALAPPDATA 'Zest\backup\xpui.spa'
 $ZestBackupVer = Join-Path $env:LOCALAPPDATA 'Zest\backup\version.txt'
 $Utf8      = New-Object System.Text.UTF8Encoding($false)
+# Spotify can't open file pickers, so GIFs for Lull's widget come from these folders (added at apply)
+$GifDir    = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Lull GIFs'
+$LullAppDir = Join-Path $env:APPDATA 'Lull'                 # the Lull app: its widget GIFs come along
+$MediaRx   = '\.(gif|png|jpe?g|webp|mp4|webm)$'
 
 function Say($msg, $color = 'Gray') { Write-Host "[lull] $msg" -ForegroundColor $color }
 
@@ -149,6 +154,38 @@ function Get-CleanSpa([string]$version) {
   return $BackupSpa
 }
 
+# GIFs / pictures / clips for Lull's custom widget, plus the Lull app's widget setup (if it's installed).
+# Returns @{ files = @(FileInfo...); js = "window.__lull_local=..." }
+function Get-LocalMedia {
+  New-Item -ItemType Directory -Force $GifDir | Out-Null
+  $files = @(); $names = @{}; $total = 0
+  foreach ($dir in (Join-Path $LullAppDir 'widget-media'), $GifDir) {
+    if (-not (Test-Path $dir)) { continue }
+    foreach ($f in Get-ChildItem $dir -File | Where-Object { $_.Name -match $MediaRx } | Sort-Object Name) {
+      if ($f.Length -gt 60MB -or $names.ContainsKey($f.Name.ToLower())) { continue }
+      if ($total + $f.Length -gt 400MB) { Say "skipping $($f.Name): the GIF folders are over 400 MB" 'Yellow'; continue }
+      $names[$f.Name.ToLower()] = $true; $total += $f.Length; $files += $f
+    }
+  }
+  # the Lull app's custom widget (which GIFs, title, caption...), used the first time Lull on Spotify starts
+  $app = $null
+  $settingsPath = Join-Path $LullAppDir 'settings.json'
+  if (Test-Path $settingsPath) {
+    try {
+      $cw = (Get-Content $settingsPath -Raw -Encoding UTF8 | ConvertFrom-Json).customWidget
+      if ($cw) {
+        $media = @(@($cw.media) | ForEach-Object { Split-Path ([string]$_) -Leaf } | Where-Object { $_ -and $names.ContainsKey($_.ToLower()) })
+        $app = [ordered]@{ enabled = [bool]$cw.enabled; title = [string]$cw.title; caption = [string]$cw.caption; shuffle = [bool]$cw.shuffle; pinned = ($cw.pinned -ne $false); media = $media }
+      }
+    } catch { Say "couldn't read the Lull app's widget settings ($($_.Exception.Message))" 'Yellow' }
+  }
+  $inst = $null
+  $instPath = Join-Path $Root 'installed.json'
+  if (Test-Path $instPath) { try { $i = Get-Content $instPath -Raw | ConvertFrom-Json; if ($i.repo -and $i.sha) { $inst = [ordered]@{ repo = [string]$i.repo; branch = [string]$i.branch; sha = [string]$i.sha } } } catch { } }
+  $local = [ordered]@{ gifs = @($files | ForEach-Object { $_.Name }); gifFolder = $GifDir; appWidget = $app; install = $inst }
+  return @{ files = $files; js = 'window.__lull_local=' + (ConvertTo-Json $local -Depth 5 -Compress) + ';' }
+}
+
 function Invoke-Apply {
   if (-not (Test-Path $Spa)) {
     if (Get-AppxPackage *Spotify* -ErrorAction SilentlyContinue) {
@@ -226,12 +263,18 @@ function Invoke-Apply {
     $html = Read-ZipText $src 'index.html'
     $tags = [regex]::Matches($html, '<script[^>]*src="/xpui[^"]*\.js"[^>]*></script>')
     if ($tags.Count -eq 0) { throw "Spotify $version has a layout Lull doesn't recognise (no xpui script tags). Nothing was changed." }
-    $before = '<link rel="stylesheet" href="/lull/lull.css"><script src="/lull/gql.js"></script><script defer="defer" src="/lull/lull.js"></script>'
+    $before = '<link rel="stylesheet" href="/lull/lull.css"><script src="/lull/gql.js"></script><script src="/lull/local.js"></script><script defer="defer" src="/lull/lull.js"></script>'
     if ($modulesFrom -eq 'snapshot') { $before += '<script defer="defer" src="/xpui-modules.js"></script>' }
     $html = $html.Insert($tags[0].Index, $before)
     Add-ZipText $dst 'index.html' $html
     Add-ZipText $dst $(if ($modulesFrom -eq 'snapshot') { 'xpui-modules.js' } else { $modulesFrom }) $modules
     Add-ZipText $dst 'lull/gql.js' ([LullText]::HashesJs($hashes))
+    $local = Get-LocalMedia
+    Add-ZipText $dst 'lull/local.js' $local.js
+    foreach ($f in $local.files) {
+      [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($dst, $f.FullName, "lull/gifs/$($f.Name)", [IO.Compression.CompressionLevel]::NoCompression) | Out-Null
+    }
+    $gifCount = $local.files.Count
     foreach ($f in Get-ChildItem $Dist -Recurse -File) {
       $rel = $f.FullName.Substring($Dist.Length + 1).Replace('\', '/')
       [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($dst, $f.FullName, "lull/$rel", [IO.Compression.CompressionLevel]::Optimal) | Out-Null
@@ -239,7 +282,8 @@ function Invoke-Apply {
   } finally { $src.Dispose(); $dst.Dispose() }
 
   Move-Item $tmp $Spa -Force
-  Say "Lull is in Spotify $version ($($hashes.Count) Spotify queries found)" 'Green'
+  Say "Lull is in Spotify $version ($($hashes.Count) Spotify queries found, $gifCount GIFs for your widget)" 'Green'
+  Say "  more GIFs: put them in $GifDir and run ""lull apply"" again" 'Gray'
   $pending = Join-Path $env:LOCALAPPDATA 'Spotify\Update'
   if ((Test-Path $pending) -and (Get-ChildItem $pending -Recurse -File -ErrorAction SilentlyContinue)) {
     Say 'NOTE: Spotify has an update waiting. When it installs, Spotify goes back to its normal look;' 'Yellow'
@@ -305,5 +349,6 @@ switch ($Command) {
   'status'    { Show-Status }
   'update'    { Invoke-Update }
   'uninstall' { Invoke-Uninstall }
+  'gifs'      { New-Item -ItemType Directory -Force $GifDir | Out-Null; Start-Process explorer.exe $GifDir; Say "Put GIFs, pictures or short clips in $GifDir, then run ""lull apply""." 'Green' }
   'debug'     { Stop-Spotify; Start-Process $Exe '--remote-debugging-port=9222'; Say 'Spotify started with DevTools at http://localhost:9222' }
 }
