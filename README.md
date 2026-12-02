@@ -34,6 +34,7 @@ Inside Spotify, **Ctrl+Shift+L** switches between Lull and Spotify's normal look
 - Library: Liked Songs as Lull's Songs, Albums and Artists tabs, plus your Spotify playlists. Creating, renaming, deleting and editing playlists changes them in Spotify.
 - Search, artist pages, album pages and charts come from Spotify.
 - Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
+- An ad blocker (the one from Zest): on a free Spotify account, no audio, video, banner or home-page ads. On Premium there are none anyway.
 - Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
 
 Left out on purpose: Lull's accounts page (Apple Music, SoundCloud, free music sources), local music folders, and AI lyric timing.

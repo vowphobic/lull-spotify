@@ -2,6 +2,7 @@
 // interface keeps running underneath (hidden), so its player, login and settings stay intact.
 //   showSpotify(page?)  show Spotify's normal look (optionally on a page, e.g. '/preferences')
 //   showLull()          back to Lull
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ready } from './spotify/platform';
 import './host.css';
 
@@ -46,16 +47,35 @@ function guardSpotifyListeners() {
 }
 
 // ── showing / hiding ─────────────────────────────────────────────────────────
+// While Lull is on screen, Spotify's hidden interface waits on its (light) settings page: its Home
+// page re-renders a lot on every song change, which made skips stutter. The page you were on
+// comes back when you switch to Spotify's normal look.
+const PARK = '/preferences';
+let spotifyPath = '/';
+const pathOf = (P: any) => { const l = P.History?.location; return l ? `${l.pathname || '/'}${l.search || ''}` : '/'; };
+function navigate(P: any, path: string) {
+  try { if (pathOf(P) !== path) P.History?.push?.(path); } catch (e) { console.warn('[lull] navigate', e); }
+}
+function park() {
+  ready.then((P) => {
+    if (!lullShown()) return;
+    const cur = pathOf(P);
+    if (!cur.startsWith(PARK)) spotifyPath = cur;
+    navigate(P, PARK);
+  }).catch(() => {});
+}
+
 export function showLull() {
   root.classList.add(ON);
   backBtn?.remove();
   backBtn = null;
+  park();
 }
 
-/** Spotify's normal look, with a "Back to Lull" button. */
+/** Spotify's normal look (on `page`, or the page you were on), with a "Back to Lull" button. */
 export function showSpotify(page?: string) {
   root.classList.remove(ON);
-  if (page) ready.then((P) => { try { P.History?.push?.(page); } catch (e) { console.warn('[lull] navigate', e); } }).catch(() => {});
+  ready.then((P) => navigate(P, page || spotifyPath)).catch(() => {});
   if (!backBtn) {
     backBtn = document.createElement('button');
     backBtn.id = 'lull-back';
@@ -82,6 +102,8 @@ export function openExternal(url: string) {
 export function mountHost(): HTMLElement {
   guardSpotifyListeners();
   root.classList.add(ON);
+  park();
+  ready.then(() => setTimeout(park, 4000)).catch(() => {}); // Spotify may open its Home page itself while starting
   let el = document.getElementById('lull-root');
   if (!el) {
     el = document.createElement('div');

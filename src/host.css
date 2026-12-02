@@ -9,7 +9,9 @@ html.lull-on #lull-root {
   overflow: hidden;
   isolation: isolate;
 }
-html.lull-on body > #main { visibility: hidden !important; pointer-events: none !important; }
+/* display:none (not just invisible): the browser then skips styling and laying out Spotify's ~6,000
+   hidden elements every time Lull animates its colours. Spotify's player keeps running. */
+html.lull-on body > #main { display: none !important; }
 html.lull-on body { overflow: hidden; }
 
 /* Spotify's normal look, with a way back */
