@@ -20,7 +20,8 @@ const set = (patch: Partial<UpdateState>) => {
   return state;
 };
 
-interface Cached { at: number; sha: string; version: string | null }
+// `for`: the version installed when GitHub was asked; after an update the old answer no longer counts
+interface Cached { at: number; sha: string; version: string | null; for?: string }
 const readCache = (): Cached | null => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const apply = (c: Cached) => (install && c.sha !== install.sha
   ? set({ status: 'ready', version: c.version, error: null })
@@ -30,7 +31,7 @@ let running: Promise<UpdateState> | null = null;
 export function checkUpdate(force = true): Promise<UpdateState> {
   if (!install) return Promise.resolve(state);
   const cached = readCache();
-  if (!force && cached && Date.now() - cached.at < EVERY) return Promise.resolve(apply(cached));
+  if (!force && cached && cached.for === install.sha && Date.now() - cached.at < EVERY) return Promise.resolve(apply(cached));
   if (running) return running;
   set({ status: 'checking' });
   running = (async () => {
@@ -46,7 +47,7 @@ export function checkUpdate(force = true): Promise<UpdateState> {
           if (p.ok) version = String((await p.json())?.version || '') || null;
         } catch { /* the version number is only a nicety */ }
       }
-      const c: Cached = { at: Date.now(), sha, version };
+      const c: Cached = { at: Date.now(), sha, version, for: install.sha };
       try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* ignore */ }
       return apply(c);
     } catch (e) {
