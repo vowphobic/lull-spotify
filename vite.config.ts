@@ -175,6 +175,24 @@ const PATCHES: Patch[] = [
     find: "s.startView === 'nowplaying' && !restored ? 'search' : s.startView",
     replace: "(void restored, s.startView)",
   },
+  {
+    file: 'audio/clock.ts',
+    why: 'smoother lyrics, progress bar and visualizer on 120 Hz+ screens (the work per frame is tiny)',
+    find: "targetFps = mode === 'battery' ? 30 : mode === 'balanced' ? 45 : 60;",
+    replace: "targetFps = mode === 'battery' ? 30 : mode === 'balanced' ? 60 : 144;",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'say what the Performance modes do here',
+    find: "quality: 'Animations at ≈ 60 fps",
+    replace: "quality: 'Animations at your screen’s rate (up to ≈ 144 fps)",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'say what the Performance modes do here',
+    find: "balanced: 'Animations at ≈ 45 fps",
+    replace: "balanced: 'Animations at ≈ 60 fps",
+  },
 ];
 
 function lullAdapter(): Plugin {

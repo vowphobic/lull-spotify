@@ -37,6 +37,9 @@ Inside Spotify, **Ctrl+Shift+L** switches between Lull and Spotify's normal look
 - Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
 - An ad blocker (the one from Zest): on a free Spotify account, no audio, video, banner or home-page ads. On Premium there are none anyway.
 - Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
+- Your mouse's side buttons go back and forward through Lull's pages (Spotify's normal look keeps them for Spotify).
+- Spotify opens where you left it: same volume, same song, paused at the second you closed it.
+- Animations follow your screen: up to about 144 fps on fast screens in Settings → Performance → Quality (Balanced is 60, Battery 30).
 
 ## Size & layout
 
@@ -46,6 +49,16 @@ Settings → Appearance → **Size & layout**, or the player's **···** → **
 - **Cards side** (left or right), **card column width**, **cards position** (top, middle, bottom), **space between cards**, **card order**, and whether the Now Playing card and the widgets show.
 
 **Liked Songs cover**: hover the heart on Liked Songs and pick **Change cover** (any picture, GIF or clip). It's shown in Lull only; Spotify's own Liked Songs picture can't be changed.
+
+## Your fonts
+
+Settings → Lyrics → **Add your own** (the last font tile) opens Lull's font window. Any of these work:
+
+- drop a font file (.ttf, .otf, .woff, .woff2) or the .zip a font site gave you, or copy it in File Explorer and press Ctrl+V
+- type a Google Fonts name (like `Playfair Display`) or paste its fonts.google.com link
+- paste a link to a font file or zip (some sites only allow downloading in the browser; then download it and drop the file in)
+
+Fonts installed on Windows are in `C:\Windows\Fonts`: drag one in. Imported fonts are kept in Spotify's storage on this PC.
 
 ## Your GIFs
 

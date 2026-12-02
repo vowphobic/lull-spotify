@@ -9,6 +9,8 @@ import { loadMedia } from './media';
 import { startPlayerBridge } from './player';
 import { startZoom } from './zoom';
 import { startLayout } from './layout';
+import { startSideButtons } from './sideButtons';
+import { startResume } from './resume';
 import { ready } from './spotify/platform';
 import { useNowPlaying, usePlayer, useSettings, useUI } from '@lull/store';
 
@@ -18,6 +20,8 @@ window.addEventListener('unhandledrejection', (e) => window.lull?.app.log('unhan
 startPlayerBridge();
 startZoom();
 startLayout();
+startSideButtons();
+startResume();
 // for DevTools (lull debug): window.__lull = { P, usePlayer, useSettings, useNowPlaying, useUI }
 ready.then((P) => { (window as unknown as Record<string, unknown>).__lull = { P, usePlayer, useSettings, useNowPlaying, useUI }; }).catch(() => {});
 

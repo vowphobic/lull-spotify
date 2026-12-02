@@ -248,7 +248,8 @@ export function startPlayerBridge() {
     try { ev.addListener('queue_update', () => refreshQueue()); } catch { /* older Spotify */ }
     // volume: Spotify ↔ Lull's slider
     const syncVolume = (v: number) => {
-      if (!Number.isFinite(v)) return;
+      // at start Spotify sends -1 ("not known yet"); taken as a volume it was clamped to 0 and pushed back
+      if (!Number.isFinite(v) || v < 0 || v > 1) return;
       lastVolumeFromSpotify = v;
       const s = useSettings.getState().settings;
       if (Math.abs((s.volume ?? 0) - v) > 0.004) useSettings.setState({ settings: { ...s, volume: v } });

@@ -1,7 +1,7 @@
 {
   "name": "lull-spotify",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lull's look and feel on top of the Spotify desktop app",
   "scripts": {
     "build": "vite build",

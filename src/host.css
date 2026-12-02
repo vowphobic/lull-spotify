@@ -173,3 +173,20 @@ html[data-lsp-side='right'] #lull-root .lsp-panel { right: auto; left: 22px; }
 #lull-root .lsp-panel .set-row-hint { display: none; }
 #lull-root .lsp-panel .set-row-ctl { width: 100%; display: flex; justify-content: flex-start; }
 #lull-root .lsp-panel .set-row-ctl > * { flex: 1 1 auto; max-width: 100%; }
+
+/* font importer (src/fontImport.ts), built on the GIF picker's look */
+#lull-root .lfp { width: min(560px, calc(100vw - 40px)); }
+#lull-root .lfp-drop { padding: 26px 16px; }
+#lull-root .lfp-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+#lull-root .lfp-list:empty { display: none; }
+#lull-root .lfp-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); font-size: 13px; }
+#lull-root .lfp-sample { width: 40px; font-size: 24px; line-height: 1; text-align: center; }
+#lull-root .lfp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lull-root .lfp-ok { color: #7be38f; font-size: 12px; font-weight: 600; }
+
+/* Player buttons: Lull's are 30×28 with the shuffle / repeat dot on the very bottom edge, so the
+   hover box cut tight around icon + dot. Same row height, roomier square, dot inside it. */
+#lull-root .pc-transport .pc-tbtn { width: 34px; height: 34px; margin: -3px -2px; border-radius: 11px; }
+#lull-root .pc-transport .pc-tbtn.shuf-toggle { padding-bottom: 6px; }
+#lull-root .pc-transport .pc-tbtn.shuf-toggle .shuf-dot { bottom: 5px; }
+#lull-root .pc-transport .pc-tbtn.shuf-toggle .shuf-one { top: calc(50% - 3px); }

@@ -73,6 +73,14 @@ export async function saveFiles(files: File[]): Promise<string[]> {
   return out;
 }
 
+/** Saves any blob (e.g. an imported font) and returns its path. */
+export async function saveBlob(blob: Blob, name: string): Promise<string> {
+  const key = `${PREFIX}${rid()}/${name.replace(/[\\/]/g, '_')}`;
+  await tx('readwrite', (s) => s.put(blob, key));
+  urls.set(key, URL.createObjectURL(blob));
+  return key;
+}
+
 export async function removeFile(path: string) {
   if (!isMediaPath(path)) return;
   try { await tx('readwrite', (s) => s.delete(path)); } catch { /* ignore */ }

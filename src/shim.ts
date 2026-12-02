@@ -8,6 +8,7 @@ import * as sp from './spotify/data';
 import { ready } from './spotify/platform';
 import { bundledPath, bundledUrl, importDropped, isBundled, isMediaPath, localInfo, mediaUrlOf, pathForDropped, removeFile } from './media';
 import { openGifPicker } from './gifPicker';
+import { openFontPicker, removeFont } from './fontImport';
 import { checkUpdate, installUpdate, onUpdateState, startUpdateChecks, updateState } from './update';
 import { openExternal } from './host';
 
@@ -210,6 +211,11 @@ function createShim() {
       list: async () => [] as Track[],
       set: async () => { throw new Error('Spotify songs are liked in your Spotify library.'); },
       onChanged: noopOff,
+    },
+    // "Add your own" lyric font: Lull's own window (Spotify can't open file pickers)
+    fonts: {
+      pick: () => openFontPicker(),
+      remove: (file: string) => removeFont(file),
     },
     widgetMedia: {
       pick: () => openGifPicker(), // Spotify can't open the Windows file picker: Lull's own one
