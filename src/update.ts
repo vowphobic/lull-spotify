@@ -6,6 +6,7 @@ import type { UpdateState } from '@lull/types';
 import { notify } from '@lull/components/notifications/notify';
 import { localInfo } from './media';
 import { ready } from './spotify/platform';
+import { terminal } from './os';
 
 const KEY = 'lull.sp.update';
 const EVERY = 6 * 3600_000;
@@ -64,8 +65,8 @@ export async function installUpdate(): Promise<boolean> {
   catch { try { await navigator.clipboard.writeText('lull update'); copied = true; } catch { /* ignore */ } }
   notify({
     app: 'LULL', icon: '⬆️', durationMs: 9000,
-    title: copied ? 'Copied “lull update”' : 'Run “lull update” in PowerShell',
-    body: copied ? 'Paste it into PowerShell and press Enter. Spotify restarts with the new version.' : 'Spotify restarts with the new version.',
+    title: copied ? 'Copied “lull update”' : `Run “lull update” in ${terminal}`,
+    body: copied ? `Paste it into ${terminal} and press Enter. Spotify restarts with the new version.` : 'Spotify restarts with the new version.',
   });
   return copied;
 }

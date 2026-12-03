@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { SpotifyStatus } from '@lull/types';
 import { Button, Card, Row } from '@lull/components/settings/controls';
 import { showSpotify } from '../host';
+import { lookKey } from '../os';
 
 // still used by Lull's playlist import dialog and welcome screen (neither shows inside Spotify)
 export { AppleMusicLogo, useAppleConnect } from '@lull/components/settings/AccountsSection';
@@ -32,7 +33,7 @@ export default function SpotifySection() {
         <Row label="Spotify settings" hint="Audio quality, crossfade, equalizer, devices, logging out…">
           <Button onClick={() => showSpotify('/preferences')}>Open</Button>
         </Row>
-        <Row label="Spotify’s normal look" hint="Switch back any time with the “Back to Lull” button, or Ctrl+Shift+L.">
+        <Row label="Spotify’s normal look" hint={`Switch back any time with the “Back to Lull” button, or ${lookKey}.`}>
           <Button onClick={() => showSpotify()}>Show</Button>
         </Row>
       </Card>

@@ -7,6 +7,7 @@
 // Fonts are checked (the browser must be able to load them), then kept in Spotify's storage.
 import type { CustomLyricFont } from '@lull/types';
 import { removeFile, saveBlob } from './media';
+import { fileApp, key, systemFonts } from './os';
 
 const FONT = /\.(ttf|otf|woff2?)$/i;
 const ZIP = /\.zip$/i;
@@ -128,7 +129,7 @@ export function openFontPicker(): Promise<CustomLyricFont[]> {
     head.append(x);
 
     const drop = el('div', 'lgp-drop lfp-drop');
-    drop.append(el('b', '', 'Drop a font here'), el('span', '', ' (.ttf, .otf, .woff, .woff2, or the .zip you downloaded), or copy it in File Explorer and press Ctrl+V'));
+    drop.append(el('b', '', 'Drop a font here'), el('span', '', ` (.ttf, .otf, .woff, .woff2, or the .zip you downloaded), or copy it in ${fileApp} and press ${key('V')}`));
     const linkRow = el('form', 'lgp-link');
     const link = el('input', 'lgp-input');
     link.placeholder = 'Google Fonts name, or a link to a font / zip';
@@ -138,7 +139,7 @@ export function openFontPicker(): Promise<CustomLyricFont[]> {
     linkRow.append(link, linkBtn);
     const list = el('div', 'lfp-list');
     const foot = el('div', 'lgp-foot');
-    const tip = el('div', 'lgp-tip', 'Free fonts: fonts.google.com, dafont.com, fontsquirrel.com. Fonts installed on Windows are in C:\\Windows\\Fonts (drag one in).');
+    const tip = el('div', 'lgp-tip', `Free fonts: fonts.google.com, dafont.com, fontsquirrel.com. ${systemFonts}`);
     const status = el('span', 'lgp-status');
     const done = el('button', 'lgp-btn lgp-primary', 'Done');
     done.type = 'button';

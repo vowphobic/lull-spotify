@@ -5,6 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ready } from './spotify/platform';
 import './host.css';
+import { modKey } from './os';
 
 const ON = 'lull-on';
 const root = document.documentElement;
@@ -116,7 +117,7 @@ export function mountHost(): HTMLElement {
   }
   // Ctrl+Shift+L: switch between Lull and Spotify's normal look (works in both)
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && !e.altKey && (e.key === 'L' || e.key === 'l')) {
+    if (modKey(e) && e.shiftKey && !e.altKey && (e.key === 'L' || e.key === 'l')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (lullShown()) showSpotify(); else showLull();

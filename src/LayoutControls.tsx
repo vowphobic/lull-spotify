@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { Button, Card, Row, Segmented, Slider, Toggle } from '@lull/components/settings/controls';
 import { useUI } from '@lull/store';
 import { DEFAULT_LAYOUT, SCALE_MAX, SCALE_MIN, updateSp, useSp, type CardId } from './spSettings';
+import { zoomKeys } from './os';
 
 const NAMES: Record<CardId, string> = { npc: 'Now Playing card', pc: 'Player', wdg: 'Widgets' };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -12,7 +13,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 function SizeRow() {
   const sp = useSp();
   return (
-    <Row label="Interface size" hint="How big Lull is inside Spotify. Ctrl + and Ctrl − change it too. Spotify’s normal look keeps its own zoom." keywords="scale hud zoom bigger smaller size">
+    <Row label="Interface size" hint={`How big Lull is inside Spotify. ${zoomKeys} change it too. Spotify’s normal look keeps its own zoom.`} keywords="scale hud zoom bigger smaller size">
       <Slider label="Interface size" value={sp.uiScale} min={SCALE_MIN} max={SCALE_MAX} step={0.05} format={pct} onChange={(v) => updateSp({ uiScale: Math.round(v * 100) / 100 })} />
     </Row>
   );

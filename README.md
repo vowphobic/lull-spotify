@@ -1,18 +1,30 @@
 # Lull on Spotify
 
-Lull's look inside the Spotify desktop app on Windows. Open Spotify and you see Lull: Now Playing with live lyrics, the backdrop, GIF widgets, Library, Search, playlists, artists, albums and Lull's settings and fonts.
+Lull's look inside the Spotify desktop app on Windows and Mac. Open Spotify and you see Lull: Now Playing with live lyrics, the backdrop, GIF widgets, Library, Search, playlists, artists, albums and Lull's settings and fonts.
 
 Underneath it is still Spotify. Your login, your songs, Liked Songs, playlists, queue, history, devices and audio are Spotify's own. Lull only changes how it looks.
 
 ## Install
 
-Open PowerShell and run:
+**Windows**: open PowerShell and run:
 
 ```powershell
 iwr -useb https://raw.githubusercontent.com/vowphobic/lull-spotify/main/install.ps1 | iex
 ```
 
 You need the normal Spotify app from spotify.com/download (not the Microsoft Store version), logged in once.
+
+**Mac**: open Terminal and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vowphobic/lull-spotify/main/install.sh | bash
+```
+
+You need Spotify from spotify.com/download in your Applications folder, logged in once. Open a new Terminal window afterwards to use the `lull` command.
+
+- If it says macOS didn't let Terminal change Spotify: open System Settings → Privacy & Security → App Management, turn on Terminal, and run `lull apply`.
+- If Spotify won't open after applying, run `lull restore` and let us know your macOS and Spotify versions (`lull status`).
+- Inside Spotify on a Mac, ⌘ takes the place of Ctrl: ⌘⇧L switches looks, ⌘V pastes, ⌘ + and ⌘ − change the size.
 
 ## Commands
 
@@ -22,11 +34,11 @@ You need the normal Spotify app from spotify.com/download (not the Microsoft Sto
 | `lull restore` | Bring back Spotify's normal look. |
 | `lull status` | Show what's installed. |
 | `lull update` | Download the newest version and apply it. |
-| `lull gifs` | Open your GIF folder (`Pictures\Lull GIFs`). |
+| `lull gifs` | Open your GIF folder (`Pictures\Lull GIFs`, on a Mac `~/Pictures/Lull GIFs`). |
 | `lull uninstall` | Bring back normal Spotify and remove Lull on Spotify. |
 | `lull debug` | Start Spotify with DevTools on http://localhost:9222. |
 
-Inside Spotify, **Ctrl+Shift+L** switches between Lull and Spotify's normal look. Settings → Spotify has buttons for Spotify's own settings (audio quality, crossfade, equalizer, logging out) and for the normal look.
+Inside Spotify, **Ctrl+Shift+L** (⌘⇧L on a Mac) switches between Lull and Spotify's normal look. Settings → Spotify has buttons for Spotify's own settings (audio quality, crossfade, equalizer, logging out) and for the normal look.
 
 ## What works
 
@@ -78,6 +90,8 @@ Left out on purpose: Lull's accounts page (Apple Music, SoundCloud, free music s
 ## How it works
 
 Spotify's interface is a web app in `%APPDATA%\Spotify\Apps\xpui.spa`. `lull.ps1` adds Lull's interface (`dist/`) to it, plus one small hook so Lull can talk to Spotify's player, library and search from inside the app. The original file is backed up to `%LOCALAPPDATA%\Lull-Spotify\backup` and `lull restore` puts it back.
+
+On a Mac, `lull.sh` does the same to `Spotify.app/Contents/Resources/Apps/xpui.spa`, with only what comes with macOS (bash, perl, zip, unzip). Its backup and the `lull` command live in `~/.lull-spotify`.
 
 If [Zest](https://github.com/vowphobic/zest) is applied, Lull on Spotify takes its place. Run `zest apply` afterwards to switch back to Zest. Don't run both on top of each other: run `lull restore` before `zest apply`.
 

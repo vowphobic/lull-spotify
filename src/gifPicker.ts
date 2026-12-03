@@ -4,6 +4,7 @@
 //   • drop files on it, or paste with Ctrl+V (a file copied in File Explorer, a picture, or a link)
 // Resolves with the chosen media paths ([] when closed).
 import { bundledGifs, bundledUrl, isWebMedia, localInfo, mediaUrlOf, saveFiles } from './media';
+import { gifFolderName, key } from './os';
 
 const VIDEO = /\.(mp4|webm|m4v|mov)(\?.*)?$/i;
 const LINK = /^https:\/\/\S+\.(gif|png|jpe?g|webp|mp4|webm)(\?\S*)?$/i;
@@ -41,7 +42,7 @@ export function openGifPicker(opts: PickerOptions = {}): Promise<string[]> {
     box.append(grid);
 
     const drop = el('div', 'lgp-drop');
-    drop.append(el('b', '', 'Drop files here'), el('span', '', ' or press Ctrl+V to paste a copied file, a picture or a link'));
+    drop.append(el('b', '', 'Drop files here'), el('span', '', ` or press ${key('V')} to paste a copied file, a picture or a link`));
     const linkRow = el('form', 'lgp-link');
     const link = el('input', 'lgp-input');
     link.placeholder = 'https://…/your.gif';
@@ -54,7 +55,7 @@ export function openGifPicker(opts: PickerOptions = {}): Promise<string[]> {
     const folder = localInfo().gifFolder;
     const foot = el('div', 'lgp-foot');
     const tip = el('div', 'lgp-tip');
-    tip.append(el('span', '', 'More GIFs: put them in '), el('code', '', folder || 'Pictures\\Lull GIFs'), el('span', '', ' and run '), el('code', '', 'lull apply'), el('span', '', '.'));
+    tip.append(el('span', '', 'More GIFs: put them in '), el('code', '', folder || gifFolderName), el('span', '', ' and run '), el('code', '', 'lull apply'), el('span', '', '.'));
     const status = el('span', 'lgp-status');
     const cancel = el('button', 'lgp-btn lgp-ghost', 'Cancel');
     cancel.type = 'button';
