@@ -9,6 +9,7 @@ import { RemoteModel } from '@lull/audio/spotifyRemote';
 import { notify } from '@lull/components/notifications/notify';
 import type { Track } from '@lull/types';
 import { ready, type Platform } from './spotify/platform';
+import { adQuiet } from './adblock';
 import { fromPlatformTrack, type SpTrack } from './spotify/convert';
 import { allLiked, ctxSizes } from './spotify/data';
 
@@ -250,13 +251,16 @@ export function startPlayerBridge() {
     const syncVolume = (v: number) => {
       // at start Spotify sends -1 ("not known yet"); taken as a volume it was clamped to 0 and pushed back
       if (!Number.isFinite(v) || v < 0 || v > 1) return;
+      if (adQuiet()) return; // an ad is turned down: the slider keeps your volume
       lastVolumeFromSpotify = v;
       const s = useSettings.getState().settings;
       if (Math.abs((s.volume ?? 0) - v) > 0.004) useSettings.setState({ settings: { ...s, volume: v } });
       engine.setVolume(v); // engine forwards to clock.setVolume → ignored (same value)
     };
     try { P.PlaybackAPI.getEvents().addListener('volume', (e: any) => syncVolume(Number(e?.data?.volume))); } catch { /* ignore */ }
-    P.PlaybackAPI.getVolume().then(syncVolume).catch(() => {});
+    const readVolume = () => { P!.PlaybackAPI.getVolume().then(syncVolume).catch(() => {}); };
+    readVolume();
+    window.addEventListener('lull:ad-over', readVolume); // you may have moved it during the ad
     applyState(P.PlayerAPI.getState());
   }).catch((e) => console.error('[lull] player bridge', e));
 }

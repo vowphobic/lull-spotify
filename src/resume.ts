@@ -3,6 +3,7 @@
 // second or two off, so Lull keeps its own copy (localStorage) and puts things right at start.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ready } from './spotify/platform';
+import { adQuiet, isAd } from './adblock';
 
 const VOL = 'lull.sp.volume';   // { v, muted }
 const POS = 'lull.sp.resume';   // { uri, ms }
@@ -24,16 +25,17 @@ export function startResume() {
 
     // ── volume ──
     const saveVol = async () => {
-      if (!settled()) return;
-      try { const v = Number(await pb.getVolume()); if (v >= 0 && v <= 1) write(VOL, { v, muted: isMuted() }); } catch { /* */ }
+      if (!settled() || adQuiet()) return; // (an ad turned down isn't your volume)
+      try { const v = Number(await pb.getVolume()); if (v >= 0 && v <= 1 && !adQuiet()) write(VOL, { v, muted: isMuted() }); } catch { /* */ }
     };
     try { pb.getEvents().addListener('volume', () => { void saveVol(); }); } catch { /* */ }
+    window.addEventListener('lull:ad-over', () => { void saveVol(); });
     const fixVol = async () => {
-      if (!savedVol || !(savedVol.v > 0) || savedVol.muted) return;
+      if (!savedVol || !(savedVol.v > 0) || savedVol.muted || adQuiet()) return;
       try {
         const v = Number(await pb.getVolume());
         if (isMuted()) mute?.unmute?.();
-        if (!(v > 0.001) || isMuted()) await pb.setVolume(savedVol.v);
+        if (!(v > 0.015) || isMuted()) /* 0, or 1% when Spotify was closed during an ad */ await pb.setVolume(savedVol.v);
       } catch { /* */ }
     };
     window.setTimeout(fixVol, 1500);
@@ -52,7 +54,7 @@ export function startResume() {
     const savePos = () => {
       if (!restored) return; // don't overwrite the saved spot before it's been put back
       const n = now();
-      if (n) write(POS, { uri: n.uri, ms: n.ms });
+      if (n && !isAd(player.getState()?.item)) write(POS, { uri: n.uri, ms: n.ms });
     };
     const tryRestore = () => {
       if (restored) return true;

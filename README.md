@@ -47,7 +47,7 @@ Inside Spotify, **Ctrl+Shift+L** (⌘⇧L on a Mac) switches between Lull and Sp
 - Library: Liked Songs as Lull's Songs, Albums and Artists tabs, plus your Spotify playlists. Creating, renaming, deleting and editing playlists changes them in Spotify. Drag a playlist onto another to change their order (Spotify's sidebar shows the new order too).
 - Search, artist pages, album pages and charts come from Spotify.
 - Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
-- An ad blocker (the one from Zest): on a free Spotify account, no audio, video, banner or home-page ads. On Premium there are none anyway.
+- An ad blocker for free Spotify accounts: it switches off Spotify's ad slots (audio, video, banners, home page). If an audio ad gets through anyway, it's turned down until you can't hear it, and your volume comes back with the next song. On Premium there are no ads to block.
 - Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
 - Your mouse's side buttons go back and forward through Lull's pages (Spotify's normal look keeps them for Spotify).
 - Spotify opens where you left it: same volume, same song, paused at the second you closed it.
