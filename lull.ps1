@@ -41,6 +41,10 @@ $ZestNote  = Join-Path $StateDir 'zest-was-applied.txt'
 $ZestBackupSpa = Join-Path $env:LOCALAPPDATA 'Zest\backup\xpui.spa'
 $ZestBackupVer = Join-Path $env:LOCALAPPDATA 'Zest\backup\version.txt'
 $Utf8      = New-Object System.Text.UTF8Encoding($false)
+# What this script sets up for Lull (the hook, local.js, gql.js). The Update button inside Spotify can
+# only swap Lull's interface, so a version that needs a higher level asks for "lull update" instead.
+# Keep in step with APPLY_LEVEL in lull.sh and applyLevel in package.json.
+$ApplyLevel = 1
 # Spotify can't open file pickers, so GIFs for Lull's widget come from these folders (added at apply)
 $GifDir    = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Lull GIFs'
 $LullAppDir = Join-Path $env:APPDATA 'Lull'                 # the Lull app: its widget GIFs come along
@@ -207,7 +211,7 @@ function Get-LocalMedia {
   $inst = $null
   $instPath = Join-Path $Root 'installed.json'
   if (Test-Path $instPath) { try { $i = Get-Content $instPath -Raw | ConvertFrom-Json; if ($i.repo -and $i.sha) { $inst = [ordered]@{ repo = [string]$i.repo; branch = [string]$i.branch; sha = [string]$i.sha } } } catch { } }
-  $local = [ordered]@{ gifs = @($files | ForEach-Object { $_.Name }); gifFolder = $GifDir; appWidget = $app; install = $inst; spotifyZoom = (Get-SavedZoom) }
+  $local = [ordered]@{ gifs = @($files | ForEach-Object { $_.Name }); gifFolder = $GifDir; appWidget = $app; install = $inst; spotifyZoom = (Get-SavedZoom); applyLevel = $ApplyLevel }
   return @{ files = $files; js = 'window.__lull_local=' + (ConvertTo-Json $local -Depth 5 -Compress) + ';' }
 }
 
@@ -288,7 +292,7 @@ function Invoke-Apply {
     $html = Read-ZipText $src 'index.html'
     $tags = [regex]::Matches($html, '<script[^>]*src="/xpui[^"]*\.js"[^>]*></script>')
     if ($tags.Count -eq 0) { throw "Spotify $version has a layout Lull doesn't recognise (no xpui script tags). Nothing was changed." }
-    $before = '<link rel="stylesheet" href="/lull/lull.css"><script src="/lull/gql.js"></script><script src="/lull/local.js"></script><script defer="defer" src="/lull/lull.js"></script>'
+    $before = '<link rel="stylesheet" href="/lull/lull.css"><script src="/lull/gql.js"></script><script src="/lull/local.js"></script><script defer="defer" src="/lull/loader.js"></script><script defer="defer" src="/lull/lull.js"></script>'
     if ($modulesFrom -eq 'snapshot') { $before += '<script defer="defer" src="/xpui-modules.js"></script>' }
     $html = $html.Insert($tags[0].Index, $before)
     Add-ZipText $dst 'index.html' $html

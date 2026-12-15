@@ -44,11 +44,13 @@ Inside Spotify, **Ctrl+Shift+L** (⌘⇧L on a Mac) switches between Lull and Sp
 
 - Play, pause, skip, seek, volume, shuffle, repeat, queue (add, play next, remove). Every button controls Spotify's own player.
 - Songs from a playlist, an album or Liked Songs play inside that playlist or album, so Spotify shows "Playing from…" and keeps your history.
+- Liked Songs fills the window like Spotify's own page. Play and shuffle play all of your liked songs, not just the ones on screen.
+- A search box on Liked Songs and on every playlist finds songs by title, artist or album.
 - Library: Liked Songs as Lull's Songs, Albums and Artists tabs, plus your Spotify playlists. Creating, renaming, deleting and editing playlists changes them in Spotify. Drag a playlist onto another to change their order (Spotify's sidebar shows the new order too).
 - Search, artist pages, album pages and charts come from Spotify.
 - Lyrics come from Spotify, timed by Spotify. LRCLIB is a backup when Spotify has none (you can turn that off in Settings → Lyrics).
 - An ad blocker for free Spotify accounts: it switches off Spotify's ad slots (audio, video, banners, home page). If an audio ad gets through anyway, it's turned down until you can't hear it, and your volume comes back with the next song. On Premium there are no ads to block.
-- Lull's backdrop, themes, fonts, scenes and widgets, including your own GIFs and clips. They're kept in Spotify's storage on this PC.
+- Lull's backdrop, themes, fonts, scenes and the Chat widget, plus your own GIFs and clips. They're kept in Spotify's storage on this PC.
 - Your mouse's side buttons go back and forward through Lull's pages (Spotify's normal look keeps them for Spotify).
 - Spotify opens where you left it: same volume, same song, paused at the second you closed it.
 - Animations follow your screen: up to about 144 fps on fast screens in Settings → Performance → Quality (Balanced is 60, Battery 30).
@@ -83,7 +85,7 @@ The first time Lull on Spotify starts, the custom widget is set up the way you h
 
 ## Updates
 
-Lull on Spotify checks GitHub every few hours. When there's a new version, a small notice appears (also in Settings → About). Its button copies `lull update`: paste that into PowerShell and Spotify restarts with the new version. A Spotify update can undo Lull; run `lull apply` again after one.
+Lull on Spotify checks GitHub every few hours. When there's a new version, a popup and a small notice appear (also in Settings → About). Press **Update now**: Lull downloads the new version from GitHub and reloads with it a few seconds later, no PowerShell or Terminal needed. It's kept in Spotify's storage until your next `lull update`, and if it ever fails to start, the installed version comes back by itself. (Copies installed before version 1.3.0 need one `lull update` by hand first. A version that changes what `lull apply` sets up also asks for `lull update` once.) A Spotify update can undo Lull; run `lull apply` again after one.
 
 Left out on purpose: Lull's accounts page (Apple Music, SoundCloud, free music sources), local music folders, and AI lyric timing.
 

@@ -66,7 +66,9 @@ function park() {
   }).catch(() => {});
 }
 
-const announce = (lull: boolean) => { try { window.dispatchEvent(new CustomEvent('lull:shown', { detail: lull })); } catch { /* ignore */ } };
+const announce = (lull: boolean) => {
+  if (lull) delete root.dataset.lspIdle; else root.dataset.lspIdle = '1'; // Lull's frame loop rests while hidden
+  try { window.dispatchEvent(new CustomEvent('lull:shown', { detail: lull })); } catch { /* ignore */ } };
 
 export function showLull() {
   root.classList.add(ON);

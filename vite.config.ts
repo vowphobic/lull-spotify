@@ -27,6 +27,8 @@ const OVERRIDES: Record<string, string> = {
   'components/settings/EqualizerSection.tsx': 'overrides/SoundSection.tsx',
   // Lull's own Spotify player (Web Playback SDK) — not needed, Spotify itself plays
   'audio/spotifyDevice.ts': 'overrides/spotifyDevice.ts',
+  // Liked Songs: only your liked songs, full width, real Liked Songs playback, and a search box
+  'components/liked/LikedView.tsx': 'overrides/LikedView.tsx',
 };
 
 interface Patch { file: string; find: string | RegExp; replace: string; why: string }
@@ -99,15 +101,15 @@ const PATCHES: Patch[] = [
   },
   {
     file: 'components/shell/UpdatePill.tsx',
-    why: 'the button copies "lull update" (Spotify can’t run PowerShell)',
+    why: 'the button runs "lull update" (or copies it)',
     find: '>Restart</button>',
-    replace: '>Copy “lull update”</button>',
+    replace: '>{updateLabel}</button>',
   },
   {
     file: 'components/settings/SettingsView.tsx',
     why: 'update texts for Lull on Spotify',
     find: "ready: 'An update is ready — restart to use it.',",
-    replace: "ready: 'A new version is out: run “lull update” in PowerShell.',",
+    replace: 'ready: updateHint,',
   },
   {
     file: 'components/settings/SettingsView.tsx',
@@ -117,9 +119,9 @@ const PATCHES: Patch[] = [
   },
   {
     file: 'components/settings/SettingsView.tsx',
-    why: 'the button copies "lull update"',
+    why: 'the button runs "lull update" (or copies it)',
     find: "Restart{upd.version ? ` to ${upd.version}` : ''}</Button>",
-    replace: 'Copy “lull update”</Button>',
+    replace: '{updateLabel}</Button>',
   },
   {
     file: 'components/settings/SettingsView.tsx',
@@ -144,18 +146,6 @@ const PATCHES: Patch[] = [
     why: '"Edit layout" in the player menu',
     find: '        <IconEdit size={15} /> Edit scene\n      </button>',
     replace: '        <IconEdit size={15} /> Edit scene\n      </button>\n      <button className="pc-menu-item" role="menuitem" onClick={run(openLayoutEditor)}>\n        <IconEdit size={15} /> Edit layout\n      </button>',
-  },
-  {
-    file: 'components/liked/LikedView.tsx',
-    why: 'your own Liked Songs cover',
-    find: '<div className="lk-art" aria-hidden><Heart size={64} /></div>',
-    replace: '<LikedArt heart={<Heart size={64} />} />',
-  },
-  {
-    file: 'components/liked/LikedView.tsx',
-    why: 'your own Liked Songs cover',
-    find: "import type { Track, TrackSource } from '../../types';",
-    replace: "import type { Track, TrackSource } from '../../types';\nimport LikedArt from '@sp/LikedArt';",
   },
   {
     file: 'components/playlist/PlaylistCard.tsx',
@@ -192,6 +182,133 @@ const PATCHES: Patch[] = [
     why: 'say what the Performance modes do here',
     find: "balanced: 'Animations at ≈ 45 fps",
     replace: "balanced: 'Animations at ≈ 60 fps",
+  },
+
+  {
+    file: 'components/shell/UpdatePill.tsx',
+    why: 'the button runs "lull update" (or copies it)',
+    find: "import './UpdatePill.css';",
+    replace: "import './UpdatePill.css';\nimport { updateLabel } from '@sp/update';",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'the button runs "lull update" (or copies it)',
+    find: "import CustomWidgetSettings from './CustomWidgetSettings';\n",
+    replace: "import CustomWidgetSettings from './CustomWidgetSettings';\nimport { updateHint, updateLabel } from '@sp/update';\n",
+  },
+  {
+    file: 'audio/clock.ts',
+    why: 'no animation work while Spotify’s normal look is showing (Lull is hidden then)',
+    find: '  if ((counter++ % divisor) !== 0) return;',
+    replace: '  if ((counter++ % divisor) !== 0) return;\n  if (document.documentElement.dataset.lspIdle) { last = 0; return; }',
+  },
+  {
+    file: 'types.ts',
+    why: 'new installs start at ≈ 60 fps (smooth, and light on the CPU); Quality is one click away',
+    find: "  performance: 'quality',",
+    replace: "  performance: 'balanced',",
+  },
+  // ── search inside a playlist ──
+  {
+    file: 'components/playlist/PlaylistView.tsx',
+    why: 'search the songs in a playlist',
+    find: "import { playAll, playList, trackMenuItems } from '../common/trackMenu';",
+    replace: "import { playAll, playList, trackMenuItems } from '../common/trackMenu';\nimport SongSearch, { matchSong } from '@sp/SongSearch';",
+  },
+  {
+    file: 'components/playlist/PlaylistView.tsx',
+    why: 'search the songs in a playlist',
+    find: '  tracksRef.current = tracks;\n\n  const scrollRef',
+    replace: `  tracksRef.current = tracks;
+  const [plQuery, setPlQuery] = useState('');
+  useEffect(() => setPlQuery(''), [id]);
+  const plQ = plQuery.trim();
+  const plShown = useMemo(() => (plQ ? tracks.filter((t) => matchSong(t, plQ)) : tracks), [tracks, plQ]);
+  const plShownRef = useRef(plShown);
+  plShownRef.current = plShown;
+  const removeShown = useCallback((i: number) => { const t = plShownRef.current[i]; const j = t ? tracksRef.current.indexOf(t) : -1; if (j >= 0) removeAt(j); }, [removeAt]);
+  const noMove = useCallback(() => {}, []);
+
+  const scrollRef`,
+  },
+  {
+    file: 'components/playlist/PlaylistView.tsx',
+    why: 'search the songs in a playlist',
+    find: '{menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={closeMenu} />}',
+    replace: '{menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={closeMenu} />}\n          {count > 0 && <SongSearch value={plQuery} onChange={setPlQuery} label="Search in playlist" />}',
+  },
+  {
+    file: 'components/playlist/PlaylistView.tsx',
+    why: 'search the songs in a playlist',
+    find: '<div className="pl-body">',
+    replace: '<div className={`pl-body ${plQ ? \'pl-filtering\' : \'\'}`}>',
+  },
+  {
+    file: 'components/playlist/PlaylistView.tsx',
+    why: 'search the songs in a playlist',
+    find: /\) : \(\n(\s*)<PlaylistTracks\n\s*tracks=\{tracks\}([\s\S]*?)onMove=\{moveTo\}\n(\s*)onRemove=\{removeAt\}\n(\s*)name=\{name\}\n\s*\/>\n/,
+    replace: ') : (\n$1<>\n$1<PlaylistTracks\n$1  tracks={plShown}$2onMove={plQ ? noMove : moveTo}\n$3onRemove={removeShown}\n$4name={name}\n$1/>\n$1{plQ && !plShown.length && <div className="sp-songsearch-none">No songs match “{plQ}”.</div>}\n$1</>\n',
+  },
+  {
+    file: 'components/playlist/PlaylistView.tsx',
+    why: 'no drag-to-reorder while the list is filtered',
+    find: 'if (e.button !== 0 || drag.current) return;',
+    replace: "if (e.button !== 0 || drag.current || rowsRef.current?.closest('.pl-filtering')) return;",
+  },
+  // ── Settings: no Colours card, Chat is the only widget, emojis + hidden swear words off by default ──
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'the Colours card is gone (background themes bring their own colours)',
+    find: /<Card title="Colours" icon="🎨"[\s\S]*?<\/Card>\s*/,
+    replace: '',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'Chat is the only widget kind, so no kind picker',
+    find: /<Row label="Which widgets show"[\s\S]*?<\/Row>\s*/,
+    replace: '',
+  },
+  {
+    file: 'components/widgets/WidgetStack.tsx',
+    why: 'Chat is the only widget kind (plus your own GIF card)',
+    find: "const KINDS = new Set<WidgetKind>(['counter', 'ring', 'emoji', 'icon', 'chat', 'status', 'pulse', 'visualizer', 'media']);",
+    replace: "const KINDS = new Set<WidgetKind>(['chat', 'media']);",
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'lyric emojis are off unless you turn them on',
+    find: 'checked={L.emoji !== false}',
+    replace: 'checked={L.emoji === true}',
+  },
+  {
+    file: 'components/settings/SettingsView.tsx',
+    why: 'swear words show unless you hide them',
+    find: 'checked={L.censor !== false}',
+    replace: 'checked={L.censor === true}',
+  },
+  {
+    file: 'components/lyrics/PlainLyrics.tsx',
+    why: 'lyric emojis are off unless you turn them on',
+    find: 's.settings.lyrics?.emoji !== false',
+    replace: 's.settings.lyrics?.emoji === true',
+  },
+  {
+    file: 'components/lyrics/PlainLyrics.tsx',
+    why: 'swear words show unless you hide them',
+    find: 's.settings.lyrics?.censor !== false',
+    replace: 's.settings.lyrics?.censor === true',
+  },
+  {
+    file: 'components/lyrics/SyncedLyrics.tsx',
+    why: 'lyric emojis are off unless you turn them on',
+    find: 's.settings.lyrics?.emoji !== false',
+    replace: 's.settings.lyrics?.emoji === true',
+  },
+  {
+    file: 'components/lyrics/SyncedLyrics.tsx',
+    why: 'swear words show unless you hide them',
+    find: 's.settings.lyrics?.censor !== false',
+    replace: 's.settings.lyrics?.censor === true',
   },
 ];
 
@@ -253,6 +370,9 @@ export default defineConfig({
       input: resolve(HERE, 'main.tsx'),
       output: {
         format: 'iife',
+        // runs once: a newer Lull downloaded by the Update button (public/loader.js) may have started first
+        banner: 'if(!window.__lull_running){window.__lull_running=1;',
+        footer: '}',
         inlineDynamicImports: true,
         entryFileNames: 'lull.js',
         assetFileNames: (a) => (a.name?.endsWith('.css') ? 'lull.css' : 'assets/[name]-[hash][extname]'),

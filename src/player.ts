@@ -137,7 +137,9 @@ async function playList(tracks: Track[], startIndex: number) {
     const ctx = first.ctx;
     const allSame = !!ctx && tracks.every((t) => !(t as SpTrack).ctx || (t as SpTrack).ctx === ctx);
     const size = ctx ? ctxSizes.get(ctx) : undefined;
-    const whole = size == null || tracks.length >= size;
+    // the first songs of a playlist / Liked Songs, in order (the rest not loaded yet) count as the whole thing
+    const prefix = tracks.every((t, i) => (t as SpTrack).ctxIndex === i);
+    const whole = size == null || tracks.length >= size || prefix;
     if (ctx && allSame && whole && /^spotify:(playlist|album|artist|user:[^:]+:collection)/.test(ctx)) {
       const skipTo: Record<string, unknown> = { uri: uriOf(first) };
       if (first.uid) skipTo.uid = first.uid;
@@ -153,6 +155,18 @@ async function playList(tracks: Track[], startIndex: number) {
     usePlayer.setState({ isPlaying: false });
     oops('Spotify couldn’t play that', e);
   }
+}
+
+/** Play a whole context (Liked Songs, a playlist) from the top, or from a random song with shuffle on. */
+export async function playContext(uri: string, total = 0) {
+  if (!P) P = await ready;
+  const shuffle = !!useSettings.getState().settings.shuffle;
+  const opts: Record<string, unknown> = {};
+  if (shuffle && total > 1) opts.skipTo = { index: Math.floor(Math.random() * total) };
+  try {
+    if (shuffle) await P.PlayerAPI.setShuffle(true).catch(() => {});
+    await P.PlayerAPI.play({ uri }, FEATURE, opts);
+  } catch (e) { oops('Spotify couldn’t play that', e); }
 }
 
 function installActions() {

@@ -30,6 +30,8 @@ ZOOM_FILE="$STATE/spotify-zoom.txt"
 SPOTIFY_DATA="$HOME/Library/Application Support/Spotify"
 GIF_DIR="$HOME/Pictures/Lull GIFs"
 LULL_APP_DIR="$HOME/Library/Application Support/Lull"   # the Lull app: its widget GIFs come along
+# What this script sets up for Lull (see APPLY_LEVEL in lull.ps1; keep them in step)
+APPLY_LEVEL=1
 
 say()  { printf '\033[90m[lull]\033[0m %s\n' "$*"; }
 good() { printf '\033[32m[lull] %s\033[0m\n' "$*"; }
@@ -130,7 +132,7 @@ build_dir() {
   mkdir -p "$GIF_DIR"
   local installed="$ROOT/installed.json"
   SNAP="$snap" DIR="$dir" DIST="$DIST" GIF_DIR="$GIF_DIR" LULL_APP_DIR="$LULL_APP_DIR" \
-  INSTALLED="$installed" ZOOM="$(saved_zoom)" VERSION="$2" perl -CSD -Mstrict -Mwarnings -e '
+  INSTALLED="$installed" APPLY_LEVEL="$APPLY_LEVEL" ZOOM="$(saved_zoom)" VERSION="$2" perl -CSD -Mstrict -Mwarnings -e '
     use Encode qw(encode decode);
     use JSON::PP;
     use File::Find;
@@ -183,7 +185,7 @@ build_dir() {
     # 3. index.html: Lull loads before Spotify (to keep its keyboard shortcuts quiet while Lull shows)
     my $html = slurp("$dir/index.html");
     if ($html !~ m{<script[^>]*src="/xpui[^"]*\.js"[^>]*></script>}) { print STDERR "NOTAGS\n"; exit 4; }
-    my $before = q{<link rel="stylesheet" href="/lull/lull.css"><script src="/lull/gql.js"></script><script src="/lull/local.js"></script><script defer="defer" src="/lull/lull.js"></script>};
+    my $before = q{<link rel="stylesheet" href="/lull/lull.css"><script src="/lull/gql.js"></script><script src="/lull/local.js"></script><script defer="defer" src="/lull/loader.js"></script><script defer="defer" src="/lull/lull.js"></script>};
     $before .= q{<script defer="defer" src="/xpui-modules.js"></script>} if $from eq "snapshot";
     $html =~ s{(<script[^>]*src="/xpui[^"]*\.js"[^>]*></script>)}{$before$1};
     spit("$dir/index.html", $html);
@@ -222,7 +224,7 @@ build_dir() {
       $inst = { repo => "$i->{repo}", branch => "" . ($i->{branch} // "main"), sha => "$i->{sha}" } if ref $i eq "HASH" && $i->{repo} && $i->{sha};
     }
     my $local = { gifs => [map { $_->[2] } @files], gifFolder => decode("UTF-8", $ENV{GIF_DIR}), appWidget => $app, install => $inst,
-                  spotifyZoom => ($ENV{ZOOM} ne "" ? 0 + $ENV{ZOOM} : undef), platform => "mac" };
+                  spotifyZoom => ($ENV{ZOOM} ne "" ? 0 + $ENV{ZOOM} : undef), platform => "mac", applyLevel => 0 + $ENV{APPLY_LEVEL} };
     spit("$dir/lull/local.js", encode("UTF-8", "window.__lull_local=" . JSON::PP->new->canonical->encode($local) . ";"));
 
     # 5. Lull itself

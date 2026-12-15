@@ -190,3 +190,28 @@ html[data-lsp-side='right'] #lull-root .lsp-panel { right: auto; left: 22px; }
 #lull-root .pc-transport .pc-tbtn.shuf-toggle { padding-bottom: 6px; }
 #lull-root .pc-transport .pc-tbtn.shuf-toggle .shuf-dot { bottom: 5px; }
 #lull-root .pc-transport .pc-tbtn.shuf-toggle .shuf-one { top: calc(50% - 3px); }
+
+/* ── Liked Songs: the whole window wide, like Spotify's own page ── */
+.sp-liked.lk-root { max-width: none; margin: 0; width: 100%; }
+.sp-liked .lk-actions { margin-top: 0; }
+.sp-liked .lk-toolbar { gap: 14px; }
+.sp-liked .lk-toolbar .sp-songsearch { margin-left: auto; }
+.sp-liked .lk-err { margin-left: 0; }
+
+/* ── "Search in playlist" box ── */
+.sp-songsearch {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; width: clamp(160px, 24vw, 280px); padding: 0 10px 0 12px;
+  border-radius: 999px; color: var(--text-2); cursor: text;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: background-color 160ms, border-color 160ms;
+}
+.sp-songsearch:hover { background: rgba(255, 255, 255, 0.1); }
+.sp-songsearch:focus-within { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); color: var(--text-1, #fff); }
+.sp-songsearch svg { flex: 0 0 auto; }
+.sp-songsearch input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 13.5px; }
+.sp-songsearch input::placeholder { color: var(--text-3, rgba(255, 255, 255, 0.5)); }
+.sp-songsearch-x { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--text-2); background: rgba(255, 255, 255, 0.08); }
+.sp-songsearch-x:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.pl-actions .sp-songsearch { margin-left: auto; }
+.sp-songsearch-none { padding: 28px 8px; color: var(--text-3, rgba(255, 255, 255, 0.55)); font-size: 14px; }
