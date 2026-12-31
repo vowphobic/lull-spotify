@@ -1,18 +1,23 @@
 // Spotify's own crossfade (songs fade into each other), as one number: 0 = off, 1..12 seconds.
-// Spotify keeps it as a switch plus a length in ms. Lull stores nothing itself: it shows Spotify's
-// value, changes that one, and follows changes made in Spotify's own settings.
+// Spotify keeps it as a switch plus a length in ms. Lull shows Spotify's value, changes that one, and
+// follows changes made in Spotify's own settings. With smooth fades on, the length in Spotify is
+// fitted to each song (src/smoothFade.ts) and the slider shows the longest it may get.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { notify } from '@lull/components/notifications/notify';
 import { ready } from './spotify/platform';
+import { getSp } from './spSettings';
 
 export const CROSSFADE_MAX = 12;
 interface Setting<T> { getValue(): Promise<T>; setValue(v: T): Promise<void>; subValue(fn: (v: T) => void): () => void }
 
-async function settings(): Promise<{ on: Setting<boolean>; ms: Setting<number> } | null> {
+/** Smooth fades write lengths that are never whole seconds; a person's pick always is. */
+export const isFitted = (ms: number) => Number(ms) % 1000 !== 0;
+
+export async function settings(): Promise<{ on: Setting<boolean>; ms: Setting<number> } | null> {
   const pb = (await ready).SettingsAPI?.playback;
   return pb?.audioCrossfade?.setValue && pb?.audioCrossfadeMs?.setValue ? { on: pb.audioCrossfade, ms: pb.audioCrossfadeMs } : null;
 }
-const toSeconds = (on: boolean, ms: number) => (on ? Math.min(CROSSFADE_MAX, Math.max(0, Math.round(Number(ms) / 1000) || 0)) : 0);
+const toSeconds = (on: boolean, ms: number) => (on ? Math.min(CROSSFADE_MAX, Math.max(0, (isFitted(ms) && getSp().fadeMax) || Math.round(Number(ms) / 1000) || 0)) : 0);
 
 // writes go to Spotify one after another, so the last position of the slider always wins
 let chain: Promise<void> = Promise.resolve();

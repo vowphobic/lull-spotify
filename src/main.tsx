@@ -11,6 +11,7 @@ import { startZoom } from './zoom';
 import { startLayout } from './layout';
 import { startSideButtons } from './sideButtons';
 import { startResume } from './resume';
+import { startSmoothFade } from './smoothFade';
 import { ready } from './spotify/platform';
 import { useNowPlaying, usePlayer, useSettings, useUI } from '@lull/store';
 
@@ -22,6 +23,7 @@ startZoom();
 startLayout();
 startSideButtons();
 startResume();
+startSmoothFade();
 // for DevTools (lull debug): window.__lull = { P, usePlayer, useSettings, useNowPlaying, useUI }
 ready.then((P) => { (window as unknown as Record<string, unknown>).__lull = { P, usePlayer, useSettings, useNowPlaying, useUI }; }).catch(() => {});
 

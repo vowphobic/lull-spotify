@@ -16,10 +16,12 @@ export interface SpSettings {
   uiScale: number;                    // Lull's size in Spotify, 0.6..1.6 (1 = like the Lull app)
   layout: SpLayout;
   likedCover: string | null;          // your own Liked Songs cover (image, GIF or clip)
+  smoothFade: boolean;                // crossfade starts where each song winds down (src/smoothFade.ts)
+  fadeMax: number;                    // the crossfade you picked, seconds: the longest a smooth fade gets
 }
 
 export const DEFAULT_LAYOUT: SpLayout = { side: 'left', width: 1, align: 'top', order: ['npc', 'pc', 'wdg'], showCard: true, showWidgets: true, gap: 14 };
-export const DEFAULT_SP: SpSettings = { uiScale: 1, layout: DEFAULT_LAYOUT, likedCover: null };
+export const DEFAULT_SP: SpSettings = { uiScale: 1, layout: DEFAULT_LAYOUT, likedCover: null, smoothFade: true, fadeMax: 0 };
 export const SCALE_MIN = 0.6;
 export const SCALE_MAX = 1.6;
 
@@ -34,6 +36,8 @@ export function readSp(raw: unknown): SpSettings {
   for (const id of ids) if (!order.includes(id)) order.push(id);
   return {
     uiScale: clamp(s.uiScale, SCALE_MIN, SCALE_MAX, 1),
+    smoothFade: s.smoothFade !== false,
+    fadeMax: clamp(s.fadeMax, 0, 12, 0),
     likedCover: typeof s.likedCover === 'string' && s.likedCover ? s.likedCover : null,
     layout: {
       side: l.side === 'right' ? 'right' : 'left',
