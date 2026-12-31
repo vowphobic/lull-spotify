@@ -50,6 +50,19 @@ function oops(title: string, e?: unknown) {
 // ── Spotify → Lull ─────────────────────────────────────────────────────────
 const REPEAT = ['off', 'all', 'one'] as const;
 let lastItemKey = '';
+let pending = { uri: '', until: 0 }; // a song picked in Lull that Spotify hasn't confirmed yet
+
+// Lyrics follow the song on screen, whatever changed it (a click here, Spotify, a skip): always that
+// song's own, never the previous one's.
+let lyricsUri = '';
+function followLyrics(t: Track | null | undefined) {
+  const uri = uriOf(t);
+  if (!t || !uri || uri === lyricsUri) return;
+  const first = !lyricsUri;
+  lyricsUri = uri;
+  if (first && useNowPlaying.getState().lyrics?.trackId === t.id) return; // restored session: already loaded
+  useNowPlaying.getState().reloadLyrics(false, false).catch(() => {});
+}
 
 function canvasOf(item: any): string | undefined {
   const u = item?.metadata?.['canvas.url'];
@@ -68,7 +81,11 @@ function applyState(s: any) {
   const posS = Math.max(0, Math.min(durS || Infinity, posMs / 1000));
 
   const key = item ? `${item.uri}|${item.uid || ''}` : '';
-  const changed = key !== lastItemKey;
+  // also when Lull shows another song than Spotify plays (a pick that didn't start), once a pick had its time
+  const shown = usePlayer.getState().current;
+  const waiting = !!pending.uri && pending.uri !== item?.uri && performance.now() < pending.until;
+  const changed = key !== lastItemKey || (!waiting && !!track && uriOf(shown) !== uriOf(track));
+  if (!waiting) pending.uri = '';
   lastItemKey = key;
   model.dur = durS;
   if (changed) model.snap(posS, playing); else model.correct(posS, playing);
@@ -83,9 +100,7 @@ function applyState(s: any) {
     patch.position = posS;
   }
   usePlayer.setState(patch);
-  if (changed && track && !(st.current && uriOf(st.current) === uriOf(track) && useNowPlaying.getState().lyrics)) {
-    useNowPlaying.getState().reloadLyrics(false, false).catch(() => {});
-  }
+  followLyrics(usePlayer.getState().current);
   // shuffle / repeat live in Spotify; show them in Lull's buttons (not while a click is on its way)
   const set = useSettings.getState();
   if (performance.now() < modeBusyUntil) { refreshQueue(s); return; }
@@ -132,6 +147,9 @@ async function playList(tracks: Track[], startIndex: number) {
   const first = tracks[Math.max(0, Math.min(startIndex, tracks.length - 1))] as SpTrack | undefined;
   if (!first) return;
   usePlayer.setState({ current: first, isPlaying: true, position: 0, duration: first.duration || 0, error: null });
+  pending = { uri: uriOf(first), until: performance.now() + 4000 };
+  window.setTimeout(() => { if (P) applyState(P.PlayerAPI.getState()); }, 4100);
+  followLyrics(first);
   try {
     // a song from a playlist / album / Liked Songs plays inside that context (like clicking it in Spotify)
     const ctx = first.ctx;
@@ -152,8 +170,9 @@ async function playList(tracks: Track[], startIndex: number) {
     const at = Math.max(0, uris.indexOf(uriOf(first)));
     await P.PlayerAPI.play({ uri: 'spotify:app:lull', pages: [{ items: uris.slice(0, 1000).map((uri) => ({ uri })) }] }, FEATURE, { skipTo: { index: at } });
   } catch (e) {
-    usePlayer.setState({ isPlaying: false });
     oops('Spotify couldn’t play that', e);
+    pending.uri = '';
+    applyState(P.PlayerAPI.getState()); // back to the song that's really on
   }
 }
 

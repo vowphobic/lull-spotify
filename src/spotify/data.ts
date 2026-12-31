@@ -292,7 +292,7 @@ const lrcTime = (ms: number) => {
 async function spotifyLyrics(track: Track): Promise<RawLyrics | null> {
   const P = await ready;
   const id = track.remoteId || idOf(track.uri);
-  if (!id) return null;
+  if (!id || String(track.uri || '').startsWith('spotify:local:')) return null; // your own files aren't in Spotify's lyrics
   try {
     const img = track.artworkUrl || '';
     const res = await P.RequestBuilder.build()
@@ -309,9 +309,25 @@ async function spotifyLyrics(track: Track): Promise<RawLyrics | null> {
       return { trackId: track.id, source: 'cache', synced: lrc };
     }
     return { trackId: track.id, source: 'cache', plain: L.lines.map((l: any) => String(l.words || '')).join('\n') };
-  } catch {
-    return null; // 404 = Spotify has no lyrics for this song
+  } catch (e: any) {
+    if (Number(e?.status) === 404) return null; // Spotify has no lyrics for this song
+    throw e; // no connection, too many requests…: not an answer
   }
+}
+
+// The backup site is a public list anyone adds to: take a hit only when it's clearly this song (same
+// title, artist, kind of version and length), else no lyrics are better than another song's.
+const plainText = (s: unknown) => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’'`]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const baseTitle = (s: unknown) => plainText(String(s || '').replace(/\s*[([].*?[)\]]/g, '').replace(/\s+(-|–|feat\.?|ft\.?)\s.*$/i, '')) || plainText(s);
+const VERSION = /\b(live|remix|acoustic|sped up|slowed|nightcore|instrumental|karaoke|demo|cover|reverb|extended|unplugged|orchestral|piano)\b/g;
+const versionOf = (s: unknown) => [...new Set(plainText(s).match(VERSION) || [])].sort().join();
+const artistsOf = (s: unknown) => String(s || '').split(/,|;|&|\/| x | and | feat\.? | ft\.? | with /i).map(plainText).filter(Boolean);
+export function isSameSong(track: Track, h: any): boolean {
+  const dur = Number(track.duration) || 0;
+  if (!dur || Math.abs((Number(h?.duration) || 0) - dur) > 3) return false;
+  if (baseTitle(h.trackName) !== baseTitle(track.title) || versionOf(h.trackName) !== versionOf(track.title)) return false;
+  const mine = [plainText(track.artist), ...artistsOf(track.artist)];
+  return [plainText(h.artistName), ...artistsOf(h.artistName)].some((a) => mine.includes(a));
 }
 
 async function lrclib(track: Track): Promise<RawLyrics | null> {
@@ -324,13 +340,21 @@ async function lrclib(track: Track): Promise<RawLyrics | null> {
   const get = async (url: string) => {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
-    try { const r = await fetch(url, { signal: ctl.signal }); return r.ok ? r.json() : null; } catch { return null; } finally { clearTimeout(timer); }
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (r.ok) return await r.json();
+      if (r.status === 404) return null;
+      throw new Error('LRCLIB ' + r.status);
+    } finally { clearTimeout(timer); }
   };
+  const usable = (h: any) => !!h && (h.syncedLyrics || h.plainLyrics || h.instrumental) && isSameSong(track, h);
   let hit: any = await get('https://lrclib.net/api/get?' + q.toString());
-  if (!hit?.syncedLyrics && !hit?.plainLyrics) {
+  if (!usable(hit)) hit = null;
+  if (!hit?.syncedLyrics && !hit?.instrumental) {
     const list: any = await get('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: title, artist_name: artist }).toString());
-    const dur = Number(track.duration) || 0;
-    hit = (Array.isArray(list) ? list : []).find((h: any) => (h.syncedLyrics || h.plainLyrics) && (!dur || Math.abs(Number(h.duration || 0) - dur) <= 3)) || null;
+    const off = (h: any) => Math.abs(Number(h.duration) - track.duration) + (h.syncedLyrics ? 0 : 10); // timed lyrics first, then the closest length
+    const best = (Array.isArray(list) ? list : []).filter((h: any) => usable(h) && !h.instrumental).sort((a: any, b: any) => off(a) - off(b))[0];
+    if (best && (!hit || best.syncedLyrics)) hit = best;
   }
   if (!hit) return null;
   if (hit.instrumental) return { trackId: track.id, source: 'lrclib', instrumental: true };
@@ -340,9 +364,16 @@ async function lrclib(track: Track): Promise<RawLyrics | null> {
 export async function getLyrics(track: Track, opts?: { online?: boolean; refresh?: boolean }): Promise<RawLyrics> {
   const key = track.uri || track.id;
   if (!opts?.refresh && lyricCache.has(key)) return lyricCache.get(key)!;
-  let raw = await spotifyLyrics(track);
-  if (!raw?.synced && opts?.online !== false) raw = (await lrclib(track)) || raw;
+  let sure = true; // every place asked gave a real answer
+  const ask = async (fn: () => Promise<RawLyrics | null>) => {
+    try { return await fn(); } catch { /* once more, then give up for now */ }
+    await new Promise((r) => setTimeout(r, 1200));
+    try { return await fn(); } catch (e) { sure = false; console.warn('[lull] lyrics', e); return null; }
+  };
+  let raw = await ask(() => spotifyLyrics(track));
+  if (!raw?.synced && opts?.online !== false) raw = (await ask(() => lrclib(track))) || raw;
   const out: RawLyrics = raw || { trackId: track.id, source: 'none' };
+  if (!sure) return out; // don't remember a failed look-up: the next play asks again
   lyricCache.set(key, out);
   if (lyricCache.size > 300) lyricCache.delete(lyricCache.keys().next().value as string);
   return out;
