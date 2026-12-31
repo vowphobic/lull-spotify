@@ -29,8 +29,8 @@ export default function SpotifySection() {
         <Row label="What Lull changes" hint="Only the look. Everything you play, like or add to a playlist happens in your Spotify account, the same as in Spotify’s normal look." />
       </Card>
 
-      <Card title="Spotify’s own settings" icon="⚙️" keywords="audio quality crossfade normalize equalizer devices offline account log out">
-        <Row label="Spotify settings" hint="Audio quality, crossfade, equalizer, devices, logging out…">
+      <Card title="Spotify’s own settings" icon="⚙️" keywords="audio quality normalize equalizer devices offline account log out">
+        <Row label="Spotify settings" hint="Audio quality, equalizer, devices, logging out…">
           <Button onClick={() => showSpotify('/preferences')}>Open</Button>
         </Row>
         <Row label="Spotify’s normal look" hint={`Switch back any time with the “Back to Lull” button, or ${lookKey}.`}>

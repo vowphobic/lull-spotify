@@ -1,12 +1,20 @@
-// Settings → Sound. The sound is Spotify's: its equalizer, quality and crossfade live in Spotify's
-// own settings. (Lull's equalizer only shapes audio Lull plays itself, which it doesn't here.)
-import { Button, Card, Row } from '@lull/components/settings/controls';
+// Settings → Sound. The sound is Spotify's: crossfade here is Spotify's own setting, its equalizer
+// and quality are in Spotify's settings. (Lull's equalizer only shapes audio Lull plays itself,
+// which it doesn't here.)
+import { Button, Card, Row, Slider } from '@lull/components/settings/controls';
+import { CROSSFADE_MAX, useCrossfade } from '../crossfade';
 import { showSpotify } from '../host';
 
 export default function SoundSection() {
+  const [fade, setFade] = useCrossfade();
   return (
     <Card title="Sound" icon="🎚️" keywords="equalizer eq crossfade quality volume normalize">
-      <Row label="Spotify plays the music" hint="Equalizer, audio quality, crossfade and volume levelling are set in Spotify’s settings.">
+      {fade !== null && (
+        <Row label="Crossfade" hint="The end of a song fades into the start of the next one. Slide to 0 to turn it off." keywords="fade transition blend mix gapless seconds">
+          <Slider label="Crossfade" value={fade} min={0} max={CROSSFADE_MAX} step={1} format={(v) => (v <= 0 ? 'Off' : `${Math.round(v)} s`)} onChange={setFade} />
+        </Row>
+      )}
+      <Row label="More sound settings" hint="Equalizer, audio quality and volume levelling are set in Spotify’s settings.">
         <Button onClick={() => showSpotify('/preferences')}>Open</Button>
       </Row>
     </Card>

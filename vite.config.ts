@@ -47,7 +47,7 @@ const PATCHES: Patch[] = [
   },
   {
     file: 'components/settings/SettingsView.tsx',
-    why: 'Spotify decides fades (crossfade lives in Spotify’s settings)',
+    why: 'Lull’s own fade only works on audio Lull plays; Spotify’s crossfade is in our Sound card',
     find: /<Card title="Playback" icon="🎚️">[\s\S]*?<\/Card>\s*/,
     replace: '',
   },
@@ -85,7 +85,7 @@ const PATCHES: Patch[] = [
     file: 'components/settings/tabs.ts',
     why: 'Spotify makes the sound',
     find: "desc: 'Equalizer and how songs fade in and out.'",
-    replace: "desc: 'Spotify plays the music: its equalizer and crossfade are in Spotify’s settings.'",
+    replace: "desc: 'Crossfade between songs, and Spotify’s own sound settings.'",
   },
   {
     file: 'components/search/SearchView.tsx',

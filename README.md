@@ -38,11 +38,12 @@ You need Spotify from spotify.com/download in your Applications folder, logged i
 | `lull uninstall` | Bring back normal Spotify and remove Lull on Spotify. |
 | `lull debug` | Start Spotify with DevTools on http://localhost:9222. |
 
-Inside Spotify, **Ctrl+Shift+L** (⌘⇧L on a Mac) switches between Lull and Spotify's normal look. Settings → Spotify has buttons for Spotify's own settings (audio quality, crossfade, equalizer, logging out) and for the normal look.
+Inside Spotify, **Ctrl+Shift+L** (⌘⇧L on a Mac) switches between Lull and Spotify's normal look. Settings → Spotify has buttons for Spotify's own settings (audio quality, equalizer, logging out) and for the normal look.
 
 ## What works
 
 - Play, pause, skip, seek, volume, shuffle, repeat, queue (add, play next, remove). Every button controls Spotify's own player.
+- Crossfade from 1 to 12 seconds (Settings → Sound). It's Spotify's own crossfade, so changing it in either look changes both.
 - Songs from a playlist, an album or Liked Songs play inside that playlist or album, so Spotify shows "Playing from…" and keeps your history.
 - Liked Songs fills the window like Spotify's own page. Play and shuffle play all of your liked songs, not just the ones on screen.
 - A search box on Liked Songs and on every playlist finds songs by title, artist or album.
