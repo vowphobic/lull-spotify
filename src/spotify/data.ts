@@ -349,3 +349,14 @@ export async function getLyrics(track: Track, opts?: { online?: boolean; refresh
 }
 
 export { imageUrl };
+
+/** The playlist behind Spotify's "Go to song radio". */
+export async function songRadio(uri: string): Promise<string> {
+  const P = await ready;
+  const r = await P.RequestBuilder.build()
+    .withHost('https://spclient.wg.spotify.com/inspiredby-mix/v2').withPath(`/seed_to_playlist/${uri}`)
+    .withQueryParameters({ 'response-format': 'json' }).withoutMarket().send();
+  const list = r?.body?.mediaItems?.[0]?.uri;
+  if (!/^spotify:playlist:/.test(String(list))) throw new Error('no radio');
+  return list;
+}

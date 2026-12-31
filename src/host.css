@@ -215,3 +215,17 @@ html[data-lsp-side='right'] #lull-root .lsp-panel { right: auto; left: 22px; }
 .sp-songsearch-x:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
 .pl-actions .sp-songsearch { margin-left: auto; }
 .sp-songsearch-none { padding: 28px 8px; color: var(--text-3, rgba(255, 255, 255, 0.55)); font-size: 14px; }
+
+/* ── song menu (right-click or ⋯, src/songMenu.tsx) ── */
+#lull-root :is(.lib-ctx, .pc-menu) { background: linear-gradient(180deg, rgba(42, 42, 46, 0.97), rgba(24, 24, 27, 0.98)); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--glass-highlight); }
+#lull-root .lib-ctx { max-height: calc(100vh - 16px); overflow-y: auto; }
+#lull-root .pc-menu { max-height: min(76vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+#lull-root .sp-dots {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  color: var(--text-3); opacity: 0; transition: opacity 120ms, color 120ms, background 120ms;
+}
+#lull-root :is(.sr-row, .trk-row, .pl-row, .q-row, .srch-topcard):is(:hover, :focus-within, .is-selected) .sp-dots { opacity: 1; }
+#lull-root .sp-dots:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+#lull-root :is(.sr-row .sr-dur, .trk-row .trk-c-dur, .pl-row .pl-c-dur) { display: flex; align-items: center; justify-content: flex-end; gap: 2px; white-space: nowrap; }
+#lull-root .q-row .sp-dots { position: absolute; right: 36px; width: 26px; height: 26px; background: rgba(36, 36, 40, 0.94); }
+#lull-root .srch-top-actions .sp-dots { width: 34px; height: 34px; }

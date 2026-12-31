@@ -33,6 +33,121 @@ const OVERRIDES: Record<string, string> = {
 
 interface Patch { file: string; find: string | RegExp; replace: string; why: string }
 const PATCHES: Patch[] = [
+  // ── right-click / ⋯ song menu (src/songMenu.tsx) ──
+  {
+    file: "components/library/ContextMenu.tsx",
+    why: "pop-ups go inside Lull’s own layer (on the page itself they open behind it, unseen)",
+    find: "    </>,\n    document.body,",
+    replace: "    </>,\n    document.getElementById('lull-root') || document.body,",
+  },
+  {
+    file: "components/widgets/MediaWidget.tsx",
+    why: "pop-ups go inside Lull’s own layer (on the page itself they open behind it, unseen)",
+    find: "        />,\n        document.body,",
+    replace: "        />,\n        document.getElementById('lull-root') || document.body,",
+  },
+  {
+    file: "components/common/trackMenu.tsx",
+    why: "song menu: radio, go to artist / album, copy link (like Spotify’s)",
+    find: "  return items;\n}",
+    replace: "  items.push(...songLinks(t));\n  return items;\n}",
+  },
+  {
+    file: "components/common/trackMenu.tsx",
+    why: "song menu: imports",
+    find: "import { addToPlaylistItem } from '../playlist/addMenu';",
+    replace: "import { addToPlaylistItem } from '../playlist/addMenu';\nimport { songLinks } from '@sp/songMenu';",
+  },
+  {
+    file: "components/queue/QueuePanel.tsx",
+    why: "song menu in the queue: the same extras",
+    find: "      { label: 'Remove from queue', icon",
+    replace: "      ...queueLinks(t),\n      { label: 'Remove from queue', icon",
+  },
+  {
+    file: "components/queue/QueuePanel.tsx",
+    why: "song menu: imports",
+    find: "import './QueuePanel.css';",
+    replace: "import './QueuePanel.css';\nimport { queueLinks, SongDots } from '@sp/songMenu';",
+  },
+  {
+    file: "components/queue/QueuePanel.tsx",
+    why: "⋯ button on every song: opens its menu",
+    find: "      <button\n        className=\"q-remove\"",
+    replace: "      <SongDots title={trackTitle(t)} onOpen={(e) => onMenu(e, t, qi)} />\n      <button\n        className=\"q-remove\"",
+  },
+  {
+    file: "components/common/SongRows.tsx",
+    why: "⋯ button on every song: opens its menu",
+    find: "<span className=\"sr-dur\">{",
+    replace: "<span className=\"sr-dur\"><SongDots title={title} onOpen={(e) => onMenu(e, t)} />{",
+  },
+  {
+    file: "components/common/SongRows.tsx",
+    why: "song menu: imports",
+    find: "import LikeButton from './LikeButton';",
+    replace: "import LikeButton from './LikeButton';\nimport { SongDots } from '@sp/songMenu';",
+  },
+  {
+    file: "components/common/TrackList.tsx",
+    why: "⋯ button on every song: opens its menu",
+    find: "<span className=\"lib-c-dur trk-c-dur\">{",
+    replace: "<span className=\"lib-c-dur trk-c-dur\"><SongDots title={trackTitle(t)} onOpen={(e) => onMenu(e, i)} />{",
+  },
+  {
+    file: "components/common/TrackList.tsx",
+    why: "song menu: imports",
+    find: "import LikeButton from './LikeButton';",
+    replace: "import LikeButton from './LikeButton';\nimport { SongDots } from '@sp/songMenu';",
+  },
+  {
+    file: "components/playlist/PlaylistView.tsx",
+    why: "⋯ button on every song: opens its menu",
+    find: "<span className=\"pl-c-dur\">{t.",
+    replace: "<span className=\"pl-c-dur\"><SongDots title={title} onOpen={(e) => onMenu(e, i)} />{t.",
+  },
+  {
+    file: "components/playlist/PlaylistView.tsx",
+    why: "song menu: imports",
+    find: "import LikeButton from '../common/LikeButton';",
+    replace: "import LikeButton from '../common/LikeButton';\nimport { SongDots } from '@sp/songMenu';",
+  },
+  {
+    file: "components/search/SearchView.tsx",
+    why: "⋯ button on every song: opens its menu",
+    find: "        <LikeButton track={t} size={20} className=\"srch-top-like\" />",
+    replace: "        <LikeButton track={t} size={20} className=\"srch-top-like\" />\n        <SongDots title={trackTitle(t)} size={20} onOpen={(e) => setMenu({ x: e.clientX, y: e.clientY })} />",
+  },
+  {
+    file: "components/search/SearchView.tsx",
+    why: "song menu: imports",
+    find: "import LikeButton from '../common/LikeButton';",
+    replace: "import LikeButton from '../common/LikeButton';\nimport { SongDots } from '@sp/songMenu';",
+  },
+  {
+    file: "components/nowplaying/PlayerMenu.tsx",
+    why: "song menu extras for the song that’s playing",
+    find: "      <PlayerAddToPlaylist onDone={close} />",
+    replace: "      <PlayerAddToPlaylist onDone={close} />\n      <PlayerSongLinks run={run} />",
+  },
+  {
+    file: "components/nowplaying/PlayerMenu.tsx",
+    why: "song menu: imports",
+    find: "import { notify } from '../notifications/notify';",
+    replace: "import { notify } from '../notifications/notify';\nimport { PlayerSongLinks } from '@sp/songMenu';",
+  },
+  {
+    file: "components/nowplaying/PlayerCard.tsx",
+    why: "right-click on the player opens its ⋯ menu",
+    find: "<div className={`pc-card glass ${menuOpen ? 'is-menu' : ''}`}>",
+    replace: "<div className={`pc-card glass ${menuOpen ? 'is-menu' : ''}`} onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}>",
+  },
+  {
+    file: "components/nowplaying/MiniPlayer.tsx",
+    why: "right-click on the player opens its ⋯ menu",
+    find: "        <div className=\"mp-body\">",
+    replace: "        <div className=\"mp-body\" onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}>",
+  },
   {
     file: 'components/settings/SettingsView.tsx',
     why: 'no local speech model inside Spotify: the "match timing" and "AI lyrics" rows go',

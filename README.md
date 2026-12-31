@@ -43,6 +43,7 @@ Inside Spotify, **Ctrl+Shift+L** (⌘⇧L on a Mac) switches between Lull and Sp
 ## What works
 
 - Play, pause, skip, seek, volume, shuffle, repeat, queue (add, play next, remove). Every button controls Spotify's own player.
+- Right-click any song (or press ⋯ on it) for play next, add to queue, add to playlist, like, song radio, go to artist / album and copy link.
 - Crossfade from 1 to 12 seconds (Settings → Sound). It's Spotify's own crossfade, so changing it in either look changes both.
 - Songs from a playlist, an album or Liked Songs play inside that playlist or album, so Spotify shows "Playing from…" and keeps your history.
 - Liked Songs fills the window like Spotify's own page. Play and shuffle play all of your liked songs, not just the ones on screen.
